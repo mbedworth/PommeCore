@@ -19,8 +19,6 @@ struct RemoteWizardContext {
     let sendCLI: (String) -> Void
     /// Current device name from session settings, used to skip no-op set name.
     var currentName: String?
-    /// Called after a name is successfully sent, so the session stays in sync.
-    var onNameApplied: ((String) -> Void)?
     /// Current radio frequency in kHz, if known from session settings.
     var currentFrequencyKHz: Double?
 }
@@ -203,7 +201,6 @@ struct NodeSetupWizardView: View {
             // Remote (USB CLI / LoRa): send via CLI command
             if remote.currentName?.lowercased() != name.lowercased() {
                 remote.sendCLI("set name \(name)")
-                remote.onNameApplied?(name)
                 withMeshAnimation { nameApplied = true }
                 showRebootPrompt = true
             } else {

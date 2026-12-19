@@ -98,7 +98,6 @@ struct RemoteRoomSection: View {
                     Button {
                         let pw = newGuestPassword
                         sendCLI("set guest.password \(pw)")
-                        session.settings["guest.password"] = pw
                         showFeedback($guestPwFeedback)
                         newGuestPassword = ""
                         showGuestPwEdit = false
