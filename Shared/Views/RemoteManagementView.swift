@@ -178,6 +178,14 @@ struct RemoteManagementView: View {
             .frame(minWidth: 480, minHeight: 400)
             #endif
         }
+        .alert("Error", isPresented: Binding(
+            get: { session.lastRefusal != nil },
+            set: { if !$0 { session.lastRefusal = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(verbatim: session.lastRefusal ?? "")
+        }
         .sheet(isPresented: $showNameWizard) {
             NavigationStack {
                 NodeSetupWizardView(remoteContext: RemoteWizardContext(
@@ -185,7 +193,6 @@ struct RemoteManagementView: View {
                     publicKeyHex: session.supportedValue(for: "public.key") ?? "",
                     sendCLI: { command in sendCLI(command) },
                     currentName: session.supportedValue(for: "name"),
-                    onNameApplied: { newName in session.settings["name"] = newName },
                     currentFrequencyKHz: {
                         // Parse frequency from "radio" setting (e.g. "906.875,62.5,7,5")
                         session.radioParameters?.freqKHz
@@ -360,7 +367,6 @@ struct RemoteManagementView: View {
             return
         }
         sendCLI("set name \(trimmed)")
-        session.settings["name"] = trimmed
         isEditingName = false
         editedName = ""
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {

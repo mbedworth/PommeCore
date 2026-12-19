@@ -11,6 +11,7 @@
 
 import Foundation
 import CryptoKit
+import MeshCoreKit
 #if os(macOS) || targetEnvironment(macCatalyst)
 import Network
 #endif
@@ -272,11 +273,9 @@ final class FirmwareOTAService {
                 displayAssets = assets
             }
 
-            let lowerMfr = manufacturer.lowercased()
-            let suggested = displayAssets.first {
-                let board = $0.boardName.lowercased()
-                return !lowerMfr.isEmpty && (lowerMfr.contains(board) || board.contains(lowerMfr))
-            }
+            let board = FirmwareBoardMatch.suggestedBoard(manufacturer: manufacturer,
+                                                          boards: displayAssets.map(\.boardName))
+            let suggested = displayAssets.first { $0.boardName == board }
 
             step = .selectingFirmware(assets: displayAssets, suggested: suggested)
         } catch {

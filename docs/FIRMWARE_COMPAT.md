@@ -41,6 +41,7 @@ Tag SHAs are recorded so a re-pointed tag is detectable. Verify with:
 | v1.17.0 | 2026-08-09 | `2af6126cfba7` | 13 | 2026-08-24 | No protocol change; three behaviour changes adopted (below) | 2026-10-02 ✅ |
 | v1.17.1 | 2026-08-14 | `8fe15c89ed5a` | 13 | 2026-08-24 | Bug-fix release; nothing further to adopt | 2026-10-02 ✅ |
 | v1.18.0 | 2026-10-15 | `7d6d255104ea` | **14** | 2026-10-17 | **Protocol surface changed** — companion CLI (`CMD_RUN_CLI_COMMAND` / `RESP_CODE_CLI_REPLY` / `TXT_TYPE_CLI_COMMAND`). Adopted 2026-10-24 | **2026-10-28 ✅ 12/12** |
+| v1.19.0 | 2026-12-03 | `55a952c70d9a` | 14 | 2026-12-19 | No protocol change; reply-handling fixes and board suggestion (below) | Not yet run |
 
 Repeater and room-server tags for the same version are published within a minute of the companion tag
 and share the version number. The companion tag is the one that matters for protocol review; the other
@@ -57,6 +58,23 @@ two matter only for CLI commands used by Remote Management.
 ---
 
 ## What each version changed for the app
+
+### v1.19.0 — reviewed 2026-12-19
+
+No new or changed companion command codes; `FIRMWARE_VER_CODE` still 14. **Source review only — no
+radio has run it yet.** What reached the app:
+
+1. **`gps` replies changed** to `> on|off, …, continuous|periodic (Ns)`. The toggle now reads whole
+   words; a substring test saw "on" inside "continuous".
+2. **More changes are refused**, including passwords that duplicate another role's. A refused change
+   now leaves the cached value alone and shows the device's reply.
+3. **Heltec MeshPocket V2** is a new, separate board (`heltec_meshpocket_v2_*`). The original keeps
+   `Mesh_pocket_*`, and the update screen now suggests each its own file.
+4. **Direct messages with invalid UTF-8 or control characters are dropped.** The app already
+   truncates on character boundaries.
+
+Not adopted: `ro.password`, `get/set advert.loc` (`gps advert` still works), `gps period|once|fix|
+fix_stats|guard`, `ble.name`, `buzzer`, `ui.*`, and repeater telemetry subscribe (`0x08`/`0x09`).
 
 ### v1.18.0 — reviewed 2026-10-17, adopted 2026-10-24
 

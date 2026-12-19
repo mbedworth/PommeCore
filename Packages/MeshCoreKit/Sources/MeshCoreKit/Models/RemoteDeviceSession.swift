@@ -77,6 +77,9 @@ public final class RemoteDeviceSession: ObservableObject {
     /// Whether we're waiting for a CLI response.
     @Published public var isWaitingForResponse = false
 
+    /// The device's own words when it last refused a change, for the view to show.
+    @Published public var lastRefusal: String?
+
     /// Whether initial settings are being fetched after login.
     @Published public var isFetchingSettings = false
 
@@ -172,6 +175,30 @@ public final class RemoteDeviceSession: ObservableObject {
             return nil
         }
         return raw
+    }
+
+    /// Whether a reply to a *change* says the device did not make it.
+    public static func isRefusal(_ reply: String) -> Bool {
+        let lower = reply.trimmingCharacters(in: .whitespaces).lowercased()
+        return ["??", "error", "err -", "(err", "unknown command", "unknown config"].contains { lower.hasPrefix($0) }
+            || lower.contains("unsupported")
+            || lower.hasSuffix("not supported")
+            || lower.hasSuffix("not found")
+    }
+
+    /// An on/off reading from a toggle's reply, or nil when it says neither.
+    ///
+    /// Matches whole words, first one wins. A substring test reads firmware
+    /// 1.19's `> off, continuous` as on, because "continuous" contains "on".
+    public static func toggleState(from reply: String) -> Bool? {
+        for word in reply.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            switch word {
+            case "on", "1", "true", "enabled": return true
+            case "off", "0", "false", "disabled": return false
+            default: continue
+            }
+        }
+        return nil
     }
 
     /// The first supported value among several keys.
@@ -471,7 +498,16 @@ public final class RemoteDeviceSession: ObservableObject {
         // Reject overly long responses before caching — guards against rogue device cache poisoning.
         guard response.count <= 512 else { return }
 
-        let cmd = command.trimmingCharacters(in: .whitespaces).lowercased()
+        let original = command.trimmingCharacters(in: .whitespaces)
+        let cmd = original.lowercased()
+
+        // A refused change must leave the cached value as it was.
+        let isChange = ["set ", "password ", "region default ", "gps advert "].contains { cmd.hasPrefix($0) }
+            || ["on", "off"].contains { cmd.hasSuffix(" " + $0) }
+        if isChange && Self.isRefusal(response) {
+            lastRefusal = response
+            return
+        }
 
         // "get X" → key is X
         if cmd.hasPrefix("get ") {
@@ -483,19 +519,21 @@ public final class RemoteDeviceSession: ObservableObject {
             }
         }
 
-        // "set X value" → optimistically update settings[X] = value from the command itself.
-        // Firmware may respond with "OK" which carries no key/value, so we use the sent value.
+        // "set X value" → the reply is usually just "OK", so record the value sent.
+        // The key is one word; the value is the rest, with its case intact.
         if cmd.hasPrefix("set ") {
-            let rest = String(cmd.dropFirst(4)).trimmingCharacters(in: .whitespaces)
-            // key = everything up to last space; value = last word
-            if let lastSpace = rest.lastIndex(of: " ") {
-                let key = String(rest[rest.startIndex..<lastSpace]).trimmingCharacters(in: .whitespaces)
-                let setValue = String(rest[rest.index(after: lastSpace)...]).trimmingCharacters(in: .whitespaces)
-                if !key.isEmpty && !setValue.isEmpty {
-                    settings[key] = setValue
-                    saveSettingsCache()
-                }
+            let parts = original.dropFirst(4).split(separator: " ", maxSplits: 1)
+            if parts.count == 2 {
+                settings[parts[0].lowercased()] = parts[1].trimmingCharacters(in: .whitespaces)
+                saveSettingsCache()
             }
+            return
+        }
+
+        if cmd.hasPrefix("region default ") {
+            settings["region default"] = String(original.dropFirst("region default ".count))
+                .trimmingCharacters(in: .whitespaces)
+            saveSettingsCache()
             return
         }
 

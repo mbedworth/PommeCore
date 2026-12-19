@@ -1284,10 +1284,7 @@ struct CLIToggleRow: View {
     /// decision, and one differently-worded firmware reply away from a toggle
     /// that renders a refusal as a position.
     private var isOn: Bool? {
-        guard let value = session.supportedValue(for: settingKey)?.lowercased() else { return nil }
-        if value == "on" || value == "1" || value == "true" || value == "enabled" || value.contains("on") { return true }
-        if value == "off" || value == "0" || value == "false" || value == "disabled" || value.contains("off") { return false }
-        return nil
+        session.supportedValue(for: settingKey).flatMap(RemoteDeviceSession.toggleState(from:))
     }
 
     var body: some View {
