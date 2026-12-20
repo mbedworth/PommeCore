@@ -199,7 +199,7 @@ GET: [0x3B] → RESP_CODE_AUTOADD_CONFIG (0x19): [bitmask: byte] [max_hops: byte
 | CMD_GET_TUNING_PARAMS | 0x2B | (none) | RESP_TUNING_PARAMS (0x17) |
 | CMD_SEND_BINARY_REQ | 0x32 | payload | SENT(0x06)+TAG then PUSH 0x8C |
 | CMD_FACTORY_RESET | 0x33 | ASCII "reset" | (erases flash) |
-| CMD_SEND_CONTROL_DATA | 0x37 | payload | OK/ERR |
+| CMD_SEND_CONTROL_DATA | 0x37 | payload, first byte's high bit set | OK/ERR |
 | CMD_GET_STATS | 0x38 | sub_type(byte): 0=CORE,1=RADIO,2=PACKETS | RESP_STATS (0x18) |
 | CMD_GET_ALLOWED_REPEAT_FREQ | 0x3C | (none) | RESP 0x1A: pairs of u32 (min,max) Hz |
 
@@ -432,12 +432,24 @@ Binary commands for default flood scope region name. Implemented in app as of v2
 | 1 | TXT_TYPE_CLI_DATA | CLI command (remote management) |
 | 2 | TXT_TYPE_SIGNED | Signed/verified message |
 
+For received direct messages of type 2 (room server posts), 4 bytes of the
+author's public key sit between the timestamp and the text.
+
+### Node discovery (control data)
+- Request: `0x37 0x80 filter(1) tag(u32)`; filter has one bit per advert type.
+- Reply (PUSH 0x8E): `snr_x4 rssi path_len` then `0x90|type snr_x4 tag(u32) pubkey(32)`.
+  No path bytes and no name. Only zero-hop repeaters and sensors answer.
+
+### Pending contacts
+PUSH_CODE_NEW_ADVERT (0x8A) announces a node the radio has **not** stored:
+accept with CMD_ADD_UPDATE_CONTACT; dismiss locally, with no command.
+
 ---
 
 ## KNOWN FIRMWARE ISSUES (v1.14.0)
 
 1. CMD_GET_ADVERT_PATH (0x2A) — not supported, returns ERR_CODE_UNSUPPORTED_CMD
-2. CMD_SEND_CONTROL_DATA (0x37) — not supported on BLE companion
+2. CMD_SEND_CONTROL_DATA (0x37) — answers ERR_CODE_UNSUPPORTED_CMD unless the first payload byte has its high bit set
 3. flood_max does NOT exist on companion radios. Only repeaters/rooms/sensors have it via CLI (default 64, range 0-64).
 4. RESP_CODE_EXPORT_CONTACT may arrive as 0x0B (wiki) or 0x14 — handle both.
 5. BLE GAP advertisement name only updates after device reboot. `setAdvertName()` calls `sendAdvertise()` after to propagate to mesh contacts immediately.

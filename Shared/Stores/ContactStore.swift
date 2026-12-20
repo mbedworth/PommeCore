@@ -50,6 +50,10 @@ final class ContactStore {
 
     var contacts: [Contact] = []
     var pendingNewContacts: [Contact] = []
+    private static let dismissedKey = "dismissedPendingContacts"
+    private var dismissedPending = DismissedContacts(
+        entries: UserDefaults.standard.dictionary(forKey: ContactStore.dismissedKey) as? [String: TimeInterval] ?? [:]
+    )
     var contactGroups: [ContactGroup] = []
     var mutedContacts: Set<String> = []
 
@@ -1477,15 +1481,32 @@ final class ContactStore {
 
     func acceptPendingContact(_ contact: Contact) {
         pendingNewContacts.removeAll { $0.publicKeyPrefix == contact.publicKeyPrefix }
+        dismissedPending.remove(contact.publicKey)
+        saveDismissedPending()
+        // The radio only announced this node; it does not keep it unless told to.
+        sendCommand?(MeshCoreProtocol.buildAddUpdateContact(contact), "ADD_CONTACT")
         if !contacts.contains(where: { $0.publicKeyPrefix == contact.publicKeyPrefix }) {
             contacts.append(contact)
         }
+        requestDebouncedIncrementalSync()
     }
 
+    /// Nothing is sent to the radio: it never stored the contact, and asking it
+    /// to remove one it does not have answers with an error.
     func rejectPendingContact(_ contact: Contact) {
         pendingNewContacts.removeAll { $0.publicKeyPrefix == contact.publicKeyPrefix }
-        let frame = MeshCoreProtocol.buildRemoveContact(publicKey: contact.publicKey)
-        sendCommand?(frame, "REJECT_PENDING_CONTACT")
+        dismissedPending.insert([contact.publicKey])
+        saveDismissedPending()
+    }
+
+    func rejectAllPendingContacts() {
+        dismissedPending.insert(pendingNewContacts.map(\.publicKey))
+        saveDismissedPending()
+        pendingNewContacts = []
+    }
+
+    private func saveDismissedPending() {
+        UserDefaults.standard.set(dismissedPending.entries, forKey: Self.dismissedKey)
     }
 
     // MARK: - Contact Sync (from response handling)
@@ -1635,7 +1656,8 @@ final class ContactStore {
         let c = contactWithTimestamp(contact)
         Self.logger.info("PUSH NewAdvert (manual_add): \(c.name)")
         DebugLogger.shared.log("PUSH NewAdvert: \(c.name)", level: .rx)
-        if !pendingNewContacts.contains(where: { $0.publicKeyPrefix == c.publicKeyPrefix }) {
+        if !dismissedPending.contains(c.publicKey),
+           !pendingNewContacts.contains(where: { $0.publicKeyPrefix == c.publicKeyPrefix }) {
             pendingNewContacts.append(c)
             if isInBackground && NotificationPreferences.shared.notifyNewContacts {
                 postEventNotification?("New Contact Discovered", c.name, "contacts")

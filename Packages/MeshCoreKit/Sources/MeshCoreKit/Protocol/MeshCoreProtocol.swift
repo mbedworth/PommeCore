@@ -505,11 +505,18 @@ public enum MeshCoreProtocol {
         return frame
     }
 
-    /// CMD_SEND_CONTROL_DATA (code 55) — send a control packet.
-    /// For discover: flags=0, sub_type=0x80 (DISCOVER_REQ), no payload.
-    /// Frame: code(1) flags(1) sub_type(1)
-    public static func buildSendDiscover() -> Data {
-        Data([MeshCoreCommand.sendControlData.rawValue, 0x00, 0x80])
+    /// CMD_SEND_CONTROL_DATA (code 55) carrying a node discover request.
+    /// Frame: code(1) 0x80(1) type_filter(1) tag(uint32)
+    ///
+    /// The companion only accepts control data whose first byte has the high bit
+    /// set, and a responder ignores a request shorter than these six bytes. The
+    /// low bit of that byte is left clear, which asks for whole public keys.
+    /// `typeFilter` has one bit per advert type (chat 1, repeater 2, room 3,
+    /// sensor 4). Only zero-hop neighbours hear it.
+    public static func buildSendDiscover(tag: UInt32, typeFilter: UInt8 = 0x1E) -> Data {
+        var frame = Data([MeshCoreCommand.sendControlData.rawValue, 0x80, typeFilter])
+        appendUInt32(&frame, tag)
+        return frame
     }
 
     /// CMD_SEND_TRACE_PATH (code 36) — trace route to a contact.

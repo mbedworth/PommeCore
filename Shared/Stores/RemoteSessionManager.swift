@@ -307,6 +307,7 @@ final class RemoteSessionManager {
 
     private var sessionCancellables: [Data: AnyCancellable] = [:]
     private var discoverUnsupported = false
+    private var pendingDiscoverTag: UInt32?
     private var pendingTraceContact: Contact?
     private var loginTimeoutTask: Task<Void, Never>?
     /// Password stored as mutable bytes for explicit zeroing after use.
@@ -1075,7 +1076,9 @@ final class RemoteSessionManager {
         if discoverUnsupported {
             startDiscoverFallback()
         } else {
-            let frame = MeshCoreProtocol.buildSendDiscover()
+            let tag = UInt32.random(in: 1...UInt32.max)
+            pendingDiscoverTag = tag
+            let frame = MeshCoreProtocol.buildSendDiscover(tag: tag)
             sendCommand?(frame, "DISCOVER_REQ")
 
             discoverTimeoutTask?.cancel()
@@ -1111,110 +1114,54 @@ final class RemoteSessionManager {
         let contactKeyHex = contact.publicKeyPrefix.hexCompact
         if !selfKeyHex.isEmpty && selfKeyHex.hasPrefix(contactKeyHex) { return }
 
-        let node = DiscoveredNode(
-            publicKey: Data(contact.publicKeyPrefix),
-            name: contact.name,
-            type: contact.type,
-            snr: 0,
-            rssi: 0,
-            pathLen: UInt8(clamping: contact.outPathLen),
-            latitude: contact.latitude,
-            longitude: contact.longitude
-        )
+        // An advert push carries only a key, and no signal reading. Keep what a
+        // discover answer or the contact list already knows about this node.
+        let prefix = Data(contact.publicKeyPrefix)
+        let known = contactsProvider?().first { $0.publicKeyPrefix == prefix }
+        let existing = discoveredNodes.first { $0.publicKey == prefix }
+        let source = contact.name.isEmpty ? known ?? contact : contact
+        upsertDiscoveredNode(DiscoveredNode(
+            publicKey: prefix,
+            name: source.name,
+            type: existing?.type ?? source.type,
+            snr: existing?.snr ?? 0,
+            rssi: existing?.rssi ?? 0,
+            pathLen: existing?.pathLen ?? UInt8(clamping: source.outPathLen),
+            latitude: source.latitude,
+            longitude: source.longitude
+        ))
+    }
+
+    /// Handle PUSH_CODE_CONTROL_DATA — parse discover responses.
+    func handleControlData(snr: Int8, rssi: Int8, pathLen: UInt8, payload: Data) {
+        guard let response = DiscoverResponse(payload: payload),
+              response.tag == pendingDiscoverTag else { return }
+
+        let prefix = Data(response.publicKey.prefix(6))
+        let selfKeyHex = deviceConfigProvider?().publicKeyHex ?? ""
+        if !selfKeyHex.isEmpty && selfKeyHex.hasPrefix(prefix.hexCompact) { return }
+
+        // The answer carries a key and no name, so borrow the rest from the contact.
+        let known = contactsProvider?().first { $0.publicKeyPrefix == prefix }
+        upsertDiscoveredNode(DiscoveredNode(
+            publicKey: prefix,
+            name: known?.name ?? "",
+            type: response.type,
+            snr: snr / 4,
+            rssi: rssi,
+            pathLen: pathLen,
+            latitude: known?.latitude ?? 0,
+            longitude: known?.longitude ?? 0
+        ))
+        Self.logger.info("Discovered: \(prefix.hexCompact) type=\(response.type.rawValue) snr=\(snr / 4) rssi=\(rssi)")
+    }
+
+    private func upsertDiscoveredNode(_ node: DiscoveredNode) {
         if let idx = discoveredNodes.firstIndex(where: { $0.publicKey == node.publicKey }) {
             discoveredNodes[idx] = node
         } else {
             discoveredNodes.append(node)
         }
-    }
-
-    /// Handle PUSH_CODE_CONTROL_DATA — parse discover responses.
-    func handleControlData(snr: Int8, rssi: Int8, pathLen: UInt8, payload: Data) {
-        guard payload.count >= 2 else { return }
-        let subType = payload[0]
-        guard subType == 0x81 else {
-            Self.logger.debug("Control data sub_type=0x\(String(format: "%02x", subType)) — not a discover response")
-            return
-        }
-
-        var offset = 1
-        let keyLen = min(32, payload.count - offset)
-        guard keyLen >= 6 else { return }
-        let publicKey = Data(payload[offset..<offset+keyLen])
-        offset += keyLen
-
-        let contactType: ContactType
-        if offset < payload.count {
-            contactType = ContactType(rawValue: payload[offset]) ?? .unknown
-            offset += 1
-        } else {
-            contactType = .unknown
-        }
-
-        let name: String
-        if offset + 32 <= payload.count {
-            let nameSlice = payload[offset..<offset+32]
-            if let nullIdx = nameSlice.firstIndex(of: 0x00) {
-                name = String(data: Data(payload[offset..<nullIdx]), encoding: .utf8) ?? ""
-            } else {
-                name = String(data: Data(nameSlice), encoding: .utf8) ?? ""
-            }
-            offset += 32
-        } else if offset < payload.count {
-            name = String(data: Data(payload[offset...]), encoding: .utf8)?
-                .trimmingCharacters(in: .controlCharacters) ?? ""
-            offset = payload.count
-        } else {
-            name = ""
-        }
-
-        var latitude: Double = 0
-        var longitude: Double = 0
-        if offset + 8 <= payload.count {
-            var latRaw: Int32 = 0
-            _ = withUnsafeMutableBytes(of: &latRaw) { dest in
-                payload.copyBytes(to: dest, from: offset..<offset+4)
-            }
-            latitude = Double(Int32(littleEndian: latRaw)) / 1_000_000.0
-            offset += 4
-            var lonRaw: Int32 = 0
-            _ = withUnsafeMutableBytes(of: &lonRaw) { dest in
-                payload.copyBytes(to: dest, from: offset..<offset+4)
-            }
-            longitude = Double(Int32(littleEndian: lonRaw)) / 1_000_000.0
-            offset += 4
-        }
-
-        let selfKeyHex = deviceConfigProvider?().publicKeyHex ?? ""
-        let nodeKeyHex = Data(publicKey.prefix(6)).hexCompact
-        if !selfKeyHex.isEmpty && selfKeyHex.hasPrefix(nodeKeyHex) {
-            Self.logger.debug("Discover: filtered self-advert (\(name))")
-            return
-        }
-
-        if name.isEmpty && snr == 0 && rssi == 0 {
-            Self.logger.debug("Discover: filtered zero-signal unnamed node")
-            return
-        }
-
-        let node = DiscoveredNode(
-            publicKey: publicKey,
-            name: name,
-            type: contactType,
-            snr: snr,
-            rssi: rssi,
-            pathLen: pathLen,
-            latitude: latitude,
-            longitude: longitude
-        )
-
-        if let idx = discoveredNodes.firstIndex(where: { $0.publicKey == publicKey }) {
-            discoveredNodes[idx] = node
-        } else {
-            discoveredNodes.append(node)
-        }
-
-        Self.logger.info("Discovered: '\(name)' type=\(contactType.rawValue) snr=\(snr) rssi=\(rssi)")
     }
 
     // MARK: - Trace Route
