@@ -11,3 +11,5 @@ Diese Version unterstützt die Funkgerät-Firmware 1.19 und behebt eine lange Li
 - Netzwerkwerkzeuge: „Suchen“ funktioniert und findet Repeater und Sensoren in direkter Reichweite. Traceroute und Ping funktionieren auf mehr Routen, und Kontakte mit längeren Routing-Codes behalten ihre Route.
 
 - Einstellungen: GPS zeigt mit Firmware 1.19 den richtigen Zustand, eine abgelehnte Änderung nennt jetzt den Grund, „Zufällig“ setzt eine neue Bluetooth-PIN, und Änderungen an den Datenschutzeinstellungen schalten das Teilen der Umgebungstelemetrie nicht mehr aus.
+
+- Zuletzt gesehen: Kontakte und Repeater mit falsch gestellter Uhr zeigen nicht mehr „Noch nie gesehen“ und springen nicht mehr an den Anfang der Liste.

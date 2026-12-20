@@ -11,3 +11,5 @@ Esta versión es compatible con el firmware de radio 1.19 y corrige una larga li
 - Herramientas de red: «Descubrir» funciona y encuentra repetidores y sensores al alcance directo. La ruta de seguimiento y el ping funcionan en más rutas, y los contactos con códigos de enrutamiento más largos conservan su ruta.
 
 - Ajustes: el GPS muestra el estado correcto con el firmware 1.19, un cambio rechazado ahora explica el motivo, «Aleatorizar» establece un nuevo PIN de Bluetooth y cambiar los ajustes de privacidad ya no desactiva el uso compartido de la telemetría ambiental.
+
+- Última actividad: los contactos y repetidores con el reloj mal ajustado ya no muestran «Nunca visto» ni saltan al principio de la lista.
