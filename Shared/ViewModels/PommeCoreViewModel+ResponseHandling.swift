@@ -92,6 +92,7 @@ extension PommeCoreViewModel {
             deviceConfig.manualAddContacts = info.manualAddContacts
             deviceConfig.telemetryBase = info.telemetryByte & 0x03
             deviceConfig.telemetryLocation = (info.telemetryByte >> 2) & 0x03
+            deviceConfig.telemetryEnvironment = (info.telemetryByte >> 4) & 0x03
             deviceConfig.advertLocPolicy = info.advertLocPolicy
             deviceConfig.multiACK = info.multiACK
             deviceConfig.loadedSections.insert("selfInfo")
@@ -359,8 +360,9 @@ extension PommeCoreViewModel {
             Self.logger.info("Contact purged to make room: \(name, privacy: .public)")
             noteContactPurged(name: name)
 
-        case .contactsFull(let maxContacts):
-            Self.logger.warning("Contact storage full: \(maxContacts)")
+        case .contactsFull:
+            // The push is a bare code; the limit comes from the device info.
+            Self.logger.warning("Contact storage full")
             // Storage being full *is* worth interrupting for — new contacts will
             // silently not arrive until something is removed — but only once per
             // connection. The radio re-sends this on every failed add, which is
@@ -370,7 +372,7 @@ extension PommeCoreViewModel {
                 // Int, not the wire type: the catalog key's format specifier is
                 // generated from the interpolated type, so a UInt16 here would
                 // produce a different key from every other count in the catalog.
-                let limit = Int(maxContacts)
+                let limit = Int(deviceConfig.maxContacts)
                 connectionManager.lastErrorMessage = String(
                     localized: "Contact storage is full (\(limit) contacts). New contacts cannot be added.")
                 postEventNotification(
@@ -405,6 +407,9 @@ extension PommeCoreViewModel {
             pendingMapDataJSON = nil
             MeshMapService.shared.uploadSignedNode(dataJSON: dataJSON, signatureHex: sigHex, publicKeyHex: pubKeyHex)
         #endif
+
+        case .channelData:
+            if messageStoreManager.isSyncingMessages { syncNextMessage() }
 
         case .unknown(let type, let payload):
             if type >= 0x80 {

@@ -431,11 +431,12 @@ public enum MeshCoreProtocol {
         telemetryBase: UInt8,
         telemetryLocation: UInt8,
         advertLocPolicy: UInt8,
-        multiACK: UInt8
+        multiACK: UInt8,
+        telemetryEnvironment: UInt8 = 0
     ) -> Data {
         var frame = Data([MeshCoreCommand.setOtherParams.rawValue])
         frame.append(manualAddContacts)
-        let telemetryByte = (telemetryBase & 0x03) | ((telemetryLocation & 0x03) << 2)
+        let telemetryByte = (telemetryBase & 0x03) | ((telemetryLocation & 0x03) << 2) | ((telemetryEnvironment & 0x03) << 4)
         frame.append(telemetryByte)
         frame.append(advertLocPolicy)
         frame.append(multiACK)

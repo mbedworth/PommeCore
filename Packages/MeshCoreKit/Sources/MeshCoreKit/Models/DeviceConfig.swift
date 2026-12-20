@@ -131,6 +131,8 @@ public final class DeviceConfig {
     public var manualAddContacts: UInt8 = 0
     public var telemetryBase: UInt8 = 0      // bits 0-1
     public var telemetryLocation: UInt8 = 0   // bits 2-3
+    /// Bits 4-5. No control here, but it is written back so it is not reset.
+    public var telemetryEnvironment: UInt8 = 0
     public var multiACK: UInt8 = 0
     public var blePIN: UInt32 = 0
 
@@ -213,6 +215,7 @@ public final class DeviceConfig {
         manualAddContacts = 0
         telemetryBase = 0
         telemetryLocation = 0
+        telemetryEnvironment = 0
         multiACK = 0
         blePIN = 0
         autoAddBitmask = 0

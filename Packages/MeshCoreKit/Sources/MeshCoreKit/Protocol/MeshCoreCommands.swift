@@ -106,6 +106,7 @@ public enum MeshCoreResponseCode: UInt8, Sendable {
     case stats                = 0x18  // 24 — RESP_CODE_STATS
     case autoAddConfig        = 0x19  // 25 — RESP_CODE_AUTOADD_CONFIG
     case allowedRepeatFreq    = 0x1A  // 26 — RESP_ALLOWED_REPEAT_FREQ
+    case channelData          = 0x1B  // 27 — RESP_CODE_CHANNEL_DATA_RECV
     case defaultFloodScope    = 0x1C  // 28 — RESP_CODE_DEFAULT_FLOOD_SCOPE (firmware 1.15.0+)
 
     /// Reply to `CMD_RUN_CLI_COMMAND` (firmware 1.18.0+).

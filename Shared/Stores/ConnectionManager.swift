@@ -326,7 +326,8 @@ final class ConnectionManager {
         sendCommand(MeshCoreProtocol.buildSetOtherParams(
             manualAddContacts: manualAddContacts, telemetryBase: telemetryBase,
             telemetryLocation: telemetryLocation, advertLocPolicy: advertLocPolicy,
-            multiACK: multiACK
+            multiACK: multiACK,
+            telemetryEnvironment: deviceConfig?.telemetryEnvironment ?? 0
         ), label: "SET_OTHER_PARAMS")
     }
 
