@@ -99,7 +99,8 @@ enum QuickReply {
     ///   - address: the result of `address(senderName:displayName:isChannel:)`.
     static func text(replyingTo message: Message,
                      address: String,
-                     options: Options = .current) -> String {
+                     options: Options = .current,
+                     maxBytes: Int = MessageText.maxBytes) -> String {
 
         var parts: [String] = []
 
@@ -120,7 +121,7 @@ enum QuickReply {
             parts.append("@ \(formatMeshTime(message.timestamp))")
         }
 
-        return assemble(greetingFor: address, parts: parts)
+        return assemble(greetingFor: address, parts: parts, maxBytes: maxBytes)
     }
 
     /// Join the greeting to the parts, dropping parts from the end until the
@@ -132,13 +133,13 @@ enum QuickReply {
     /// acknowledgement that does not say who it is for is worse than none — so a
     /// long enough name still falls through to the clamp, which is correct by
     /// UTF-8 boundaries (`MessageText`).
-    private static func assemble(greetingFor address: String, parts: [String]) -> String {
+    private static func assemble(greetingFor address: String, parts: [String], maxBytes: Int) -> String {
         var parts = parts
         while true {
             let greeting = String(localized: "Copy, \(address)!")
             let line = ([greeting] + parts).joined(separator: " ")
-            if line.utf8ByteCount <= MessageText.maxBytes || parts.isEmpty {
-                return line.truncated(toUTF8Bytes: MessageText.maxBytes)
+            if line.utf8ByteCount <= maxBytes || parts.isEmpty {
+                return line.truncated(toUTF8Bytes: maxBytes)
             }
             parts.removeLast()
         }

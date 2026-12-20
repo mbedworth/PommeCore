@@ -31,6 +31,12 @@ public enum MessageText {
     /// everywhere else means "retry later" and here never will succeed. Staying
     /// at 160 keeps that case out of reach. See `docs/FIRMWARE_COMPAT.md`.
     public static let maxBytes = 160
+
+    /// Room left in a channel message. The radio sends `name: text` inside the
+    /// same limit and silently cuts what does not fit.
+    public static func channelMaxBytes(senderName: String) -> Int {
+        max(0, maxBytes - senderName.utf8.count - 2)
+    }
 }
 
 public extension String {

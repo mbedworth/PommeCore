@@ -101,6 +101,36 @@ final class MessageStoreManager {
     private var pendingPathCheck: (contact: Contact, frame: Data)?
     private var pathCheckTimeoutTask: Task<Void, Never>?
 
+    /// The ACK code each written direct message should come back with.
+    private var awaitingSent: [UInt32: (contactKey: Data, messageID: UUID)] = [:]
+
+    private var selfPublicKey: Data? {
+        guard let hex = radioPublicKeyHexProvider?(), hex.count == 64 else { return nil }
+        var bytes: [UInt8] = []
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            guard let byte = UInt8(hex[index..<next], radix: 16) else { return nil }
+            bytes.append(byte)
+            index = next
+        }
+        return Data(bytes)
+    }
+
+    private func expectSent(_ frame: Data, messageID: UUID, contactKey: Data) {
+        guard let key = selfPublicKey,
+              let code = ExpectedACK.code(forTextFrame: frame, senderPublicKey: key) else { return }
+        awaitingSent[code] = (contactKey, messageID)
+    }
+
+    /// The radio answers "not found" to the path query when it holds no advert
+    /// for the contact. That says nothing about the message, so send it.
+    func handlePathCheckError() -> Bool {
+        guard pendingPathCheck != nil else { return false }
+        flushPendingPathCheck(reason: "no advert path")
+        return true
+    }
+
     /// Whether the app is currently in the background.
     var isInBackground = false
 
@@ -331,8 +361,10 @@ final class MessageStoreManager {
         let frame = MeshCoreProtocol.buildSendTextMessage(
             text: trimmed,
             recipientKeyHash: contact.publicKeyPrefix,
-            txtType: signed ? 2 : 0
+            txtType: signed ? 2 : 0,
+            timestamp: outgoing.timestamp
         )
+        expectSent(frame, messageID: outgoing.id, contactKey: contact.publicKeyPrefix)
         Self.logger.info("DM SEND: to=\(contact.name) key=\(contact.publicKeyPrefix.hexCompact)")
         DebugLogger.shared.log("DM SEND: to='\(contact.name)' '\(text.prefix(40))'", level: .tx)
 
@@ -341,6 +373,8 @@ final class MessageStoreManager {
         // route so the firmware discovers the direct path instead of routing through
         // a repeater. This is a local firmware query — no airtime cost.
         if contact.outPathLen > 0 {
+            // A message still waiting on its own check must not be overwritten.
+            flushPendingPathCheck(reason: "superseded")
             pendingPathCheck = (contact: contact, frame: frame)
             let query = MeshCoreProtocol.buildGetAdvertPath(publicKey: contact.publicKey)
             transmit(query, "PRE_SEND_PATH_CHECK")
@@ -387,7 +421,9 @@ final class MessageStoreManager {
     }
 
     func sendChannelMessage(_ text: String, channelIndex: UInt8 = 0, signed: Bool = false) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Cut here so the stored copy matches what goes on air.
+        let limit = MessageText.channelMaxBytes(senderName: deviceNameProvider?() ?? "")
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines).truncated(toUTF8Bytes: limit)
         guard !trimmed.isEmpty else { return }
 
         let frame = MeshCoreProtocol.buildSendChannelMessage(
@@ -552,8 +588,10 @@ final class MessageStoreManager {
         let frame = MeshCoreProtocol.buildSendTextMessage(
             text: trimmed,
             recipientKeyHash: contact.publicKeyPrefix,
-            txtType: 0
+            txtType: 0,
+            timestamp: outgoing.timestamp
         )
+        expectSent(frame, messageID: outgoing.id, contactKey: contact.publicKeyPrefix)
         transmit(frame, "SEND_ROOM_TXT")
     }
 
@@ -567,10 +605,29 @@ final class MessageStoreManager {
 
     // MARK: - ACK Handling
 
+    /// A retry keeps the message's timestamp so the recipient can tell it is the
+    /// same message, and takes a new attempt number so the mesh does not drop it
+    /// as a packet already seen.
+    private func retryFrame(for message: Message, attempt: UInt8) -> Data {
+        let frame = MeshCoreProtocol.buildSendTextMessage(
+            text: message.text, recipientKeyHash: message.contactKeyHash,
+            attempt: attempt, timestamp: message.timestamp
+        )
+        expectSent(frame, messageID: message.id, contactKey: message.contactKeyHash)
+        return frame
+    }
+
     func handleSentResponse(expectedACK: UInt32, suggestedTimeoutMs: UInt32) {
         var matched = false
+        let expected = awaitingSent.removeValue(forKey: expectedACK)
+        // With our own key every written message has a known code, so anything
+        // else is the answer to some other request. Without it, take the oldest.
+        if expected == nil && selfPublicKey != nil { return }
         for (contactKey, messages) in messagesByContact {
-            if let idx = messages.firstIndex(where: { $0.isOutgoing && ($0.status == .sending || $0.status == .retrying || $0.status == .flooding) }) {
+            if let idx = messages.firstIndex(where: {
+                if let expected { return $0.id == expected.messageID && $0.status != .delivered }
+                return $0.isOutgoing && ($0.status == .sending || $0.status == .retrying || $0.status == .flooding)
+            }) {
                 // Don't downgrade a flooding message back to sent — keep .flooding visible until ACK or timeout
                 let keepFlooding = messages[idx].status == .flooding
                 Self.logger.info("DM RESP_SENT: matched message \(messages[idx].id) → \(keepFlooding ? ".flooding (kept)" : ".sent"), ack=\(expectedACK)")
@@ -649,7 +706,7 @@ final class MessageStoreManager {
                     putChannelFrameOnAir(frame, messageID: message.id, channelKey: contactKey,
                                          label: "AUTO_RETRY_CHANNEL(\(attempt))")
                 } else {
-                    let frame = MeshCoreProtocol.buildSendTextMessage(text: message.text, recipientKeyHash: contactKey, attempt: attempt)
+                    let frame = retryFrame(for: message, attempt: attempt)
                     transmit(frame, "AUTO_RETRY_TXT(\(attempt))")
                 }
                 return
@@ -673,7 +730,7 @@ final class MessageStoreManager {
             Task { @MainActor [weak self] in
                 try? await Task.sleep(nanoseconds: 500_000_000)
                 guard let self else { return }
-                let frame = MeshCoreProtocol.buildSendTextMessage(text: message.text, recipientKeyHash: contactKey, attempt: 0)
+                let frame = self.retryFrame(for: message, attempt: self.maxDirectRetries)
                 self.transmit(frame, "FLOOD_RETRY_TXT")
             }
             return
@@ -690,7 +747,7 @@ final class MessageStoreManager {
                 messagesByContact[contactKey] = messages
                 persistMessages(for: contactKey)
 
-                let frame = MeshCoreProtocol.buildSendTextMessage(text: message.text, recipientKeyHash: contactKey, attempt: attempt)
+                let frame = retryFrame(for: message, attempt: maxDirectRetries + attempt)
                 transmit(frame, "FLOOD_RETRY_TXT(\(attempt))")
                 return
             }
@@ -1006,6 +1063,7 @@ final class MessageStoreManager {
                     guard let self else { return }
                     Self.logger.info("RETRY: sending flood for \(msgID) with attempt=2")
                     let frame = MeshCoreProtocol.buildSendTextMessage(text: message.text, recipientKeyHash: contactKey, attempt: 2)
+                    self.expectSent(frame, messageID: msgID, contactKey: contactKey)
                     guard self.transmit(frame, "MANUAL_RETRY_FLOOD") else {
                         Self.logger.warning("RETRY: flood frame not written — marking \(msgID) failed")
                         self.markMessageFailed(msgID, in: contactKey)

@@ -418,6 +418,7 @@ extension PommeCoreViewModel {
     // MARK: - Response Helpers
 
     func handleErrorResponse(code: UInt8, description: String) {
+        if MeshCoreErrorCode(rawValue: code) == .notFound && messageStoreManager.handlePathCheckError() { return }
         if remoteSessionManager.handleErrorResponse(code: code, description: description) { return }
         // A waiting channel send knows which message it is, so it claims the error
         // first. `failPendingSendingMessage` only searches for *a* message in

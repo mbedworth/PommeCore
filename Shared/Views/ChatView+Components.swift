@@ -526,7 +526,8 @@ struct ChannelMessageBubble: View {
                                 replyingTo: message,
                                 address: QuickReply.address(senderName: sender,
                                                             displayName: sender,
-                                                            isChannel: true)
+                                                            isChannel: true),
+                                maxBytes: MessageText.channelMaxBytes(senderName: deviceConfig.deviceName)
                             )
                         )
                     } label: {

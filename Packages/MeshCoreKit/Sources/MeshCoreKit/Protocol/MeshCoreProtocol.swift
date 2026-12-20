@@ -115,11 +115,11 @@ public enum MeshCoreProtocol {
     /// CMD_SEND_TXT_MSG (code 2).
     /// Frame: code(1) txt_type(1) attempt(1) sender_timestamp(uint32) pubkey_prefix(6) text(varchar)
     /// txt_type: 0 = plain text, 1 = CLI data (for remote management)
-    public static func buildSendTextMessage(text: String, recipientKeyHash: Data, txtType: UInt8 = 0, attempt: UInt8 = 0) -> Data {
+    public static func buildSendTextMessage(text: String, recipientKeyHash: Data, txtType: UInt8 = 0, attempt: UInt8 = 0, timestamp: Date = Date()) -> Data {
         var frame = Data([MeshCoreCommand.sendTextMessage.rawValue])
         frame.append(txtType)
         frame.append(attempt)
-        appendUInt32(&frame, Date().epochUInt32)
+        appendUInt32(&frame, timestamp.epochUInt32)
         // pubkey_prefix: first 6 bytes of recipient's public key hash
         frame.append(recipientKeyHash.prefix(6))
         // Truncating the String, not the Data: cutting bytes splits characters.
