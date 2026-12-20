@@ -56,10 +56,10 @@ struct PathViewer: View {
                     .foregroundStyle(MeshTheme.textPrimary)
             }
 
-            if contact.outPathLen == 0 {
+            if contact.isDirect {
                 Label("Direct neighbor (0 hops)", systemImage: "arrow.right")
                     .foregroundStyle(MeshTheme.connected)
-            } else if contact.outPathLen < 0 {
+            } else if !contact.hasKnownPath {
                 Label("No known path \u{2014} messages will flood", systemImage: "antenna.radiowaves.left.and.right")
                     .foregroundStyle(MeshTheme.statusWarn)
             } else {
@@ -183,9 +183,9 @@ struct ManualPathEditor: View {
             }
             .onAppear {
                 // Initialize mode from current contact state
-                if contact.outPathLen < 0 {
+                if !contact.hasKnownPath {
                     pathMode = 1 // Flood
-                } else if contact.outPathLen > 0 {
+                } else if contact.isRouted {
                     pathMode = 2 // Manual
                 } else {
                     pathMode = 0 // Auto/Direct

@@ -557,12 +557,12 @@ public enum MeshCoreProtocol {
     /// CMD_SEND_TRACE_PATH (code 36) — trace route to a contact.
     /// Frame: code(1) tag(uint32) auth_code(uint32) flags(1) path(hop hashes)
     /// The path field contains the 6-byte hop hashes from the contact's out_path.
-    public static func buildSendTracePath(outPath: Data, tag: UInt32? = nil) -> Data {
+    public static func buildSendTracePath(outPath: Data, tag: UInt32? = nil, flags: UInt8 = 0) -> Data {
         var frame = Data([MeshCoreCommand.sendTracePath.rawValue])
         let traceTag = tag ?? UInt32.random(in: 0..<UInt32.max)
         appendUInt32(&frame, traceTag)
         appendUInt32(&frame, 0) // auth_code
-        frame.append(0x00) // flags
+        frame.append(flags)
         frame.append(outPath)
         return frame
     }

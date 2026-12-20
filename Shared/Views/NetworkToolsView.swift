@@ -31,7 +31,7 @@ struct ContactDetailSheet: View {
     private var isTelemetryPending: Bool { remoteSessionManager.pendingTelemetryKey == contact.publicKeyPrefix }
     private var isPathPending: Bool { remoteSessionManager.pendingAdvertPathKey == contact.publicKeyPrefix }
     private var isDiscoveryPending: Bool { remoteSessionManager.pendingPathDiscoveryKey == contact.publicKeyPrefix }
-    private var hasPath: Bool { contact.outPathLen > 0 && !contact.outPath.isEmpty }
+    private var hasPath: Bool { TracePath(to: contact) != nil }
 
     var body: some View {
         NavigationStack {

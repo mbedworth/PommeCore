@@ -372,7 +372,7 @@ final class MessageStoreManager {
         // If the contact's advert arrived directly (path_len=0), reset the outbound
         // route so the firmware discovers the direct path instead of routing through
         // a repeater. This is a local firmware query — no airtime cost.
-        if contact.outPathLen > 0 {
+        if contact.isRouted {
             // A message still waiting on its own check must not be overwritten.
             flushPendingPathCheck(reason: "superseded")
             pendingPathCheck = (contact: contact, frame: frame)
@@ -395,7 +395,7 @@ final class MessageStoreManager {
         pathCheckTimeoutTask?.cancel()
         pendingPathCheck = nil
 
-        if info.pathLen == 0 {
+        if info.hopCount == 0 {
             // Last advert from this contact arrived directly — they're in range.
             // Reset the stale routed path so the firmware discovers direct.
             Self.logger.info("PRE-SEND PATH CHECK: \(pending.contact.name) advert path is direct — resetting routed path")
@@ -407,7 +407,7 @@ final class MessageStoreManager {
             }
         } else {
             // Contact still reached via repeater(s) — send on the cached routed path.
-            Self.logger.info("PRE-SEND PATH CHECK: \(pending.contact.name) still routed (\(info.pathLen) hops)")
+            Self.logger.info("PRE-SEND PATH CHECK: \(pending.contact.name) still routed (\(info.hopCount ?? 0) hops)")
             transmit(pending.frame, "SEND_TXT")
         }
     }

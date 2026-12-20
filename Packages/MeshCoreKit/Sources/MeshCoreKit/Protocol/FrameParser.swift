@@ -505,7 +505,7 @@ public enum FrameParser {
         // meaningful bytes = hash_count * hash_size
         let pathDataLen = min(64, data.count - offset)
         let outPath: Data
-        if pathDataLen > 0 && outPathLen > 0 {
+        if pathDataLen > 0 && UInt8(bitPattern: outPathLen) != PathLen.unknown {
             let raw = UInt8(bitPattern: outPathLen)
             let hashCount = Int(raw & 0x3F)
             let hashSize = Int(raw >> 6) + 1
@@ -901,34 +901,26 @@ public enum FrameParser {
     private static func parseTraceData(_ data: Data) -> ParsedResponse {
         var offset = 0
         _ = readUInt8(data, offset: &offset) // reserved
-        let pathLen = Int(readUInt8(data, offset: &offset))
-        _ = readUInt8(data, offset: &offset) // flags
+        let pathBytes = Int(readUInt8(data, offset: &offset))
+        let flags = readUInt8(data, offset: &offset)
         let tag = readUInt32(data, offset: &offset)
         _ = readUInt32(data, offset: &offset) // auth_code
 
-        // Read path hashes (6 bytes each)
+        // path_bytes of hashes, one SNR (x4) per hash, then our own SNR.
+        let size = 1 << Int(flags & 0x03)
         var nodeHashes: [Data] = []
-        for _ in 0..<pathLen {
-            if offset + 6 <= data.count {
-                nodeHashes.append(Data(data[offset..<offset+6]))
-                offset += 6
-            }
+        for _ in 0..<(pathBytes / size) where offset + size <= data.count {
+            nodeHashes.append(Data(data[data.startIndex + offset..<data.startIndex + offset + size]))
+            offset += size
         }
+        func decibels() -> Int8 {
+            Int8((Double(Int8(bitPattern: readUInt8(data, offset: &offset))) / 4).rounded())
+        }
+        var hops = nodeHashes.map { TraceHop(nodeHash: $0, snr: decibels()) }
+        // The last leg ends here, which an empty hash stands for.
+        if offset < data.count { hops.append(TraceHop(nodeHash: Data(), snr: decibels())) }
 
-        // Read path SNRs (path_len + 1 entries, each SNR*4 as signed byte)
-        var hops: [TraceHop] = []
-        for i in 0..<pathLen {
-            let snrRaw = Int8(bitPattern: readUInt8(data, offset: &offset))
-            let snr = snrRaw / 4
-            let hash = i < nodeHashes.count ? nodeHashes[i] : Data()
-            hops.append(TraceHop(nodeHash: hash, snr: snr))
-        }
-        // Final hop SNR (destination)
-        if offset < data.count {
-            _ = readUInt8(data, offset: &offset) // skip final SNR
-        }
-
-        logger.info("TraceData: tag=\(tag) pathLen=\(pathLen) hops=\(hops.count)")
+        logger.info("TraceData: tag=\(tag) hops=\(hops.count)")
 
         return .traceData(TraceResult(tag: tag, hops: hops))
     }
@@ -1122,14 +1114,14 @@ public enum FrameParser {
     private static func parseAdvertPath(_ data: Data) -> ParsedResponse {
         var offset = 0
         let recvTimestamp = readUInt32(data, offset: &offset)
+        // path_len is packed: hop count in the low six bits, hash size above.
         let pathLen = readUInt8(data, offset: &offset)
 
         var hashes: [Data] = []
-        for _ in 0..<pathLen {
-            if offset + 6 <= data.count {
-                hashes.append(Data(data[offset..<offset+6]))
-                offset += 6
-            }
+        let size = PathLen.hashSize(pathLen)
+        for _ in 0..<(PathLen.hopCount(pathLen) ?? 0) where offset + size <= data.count {
+            hashes.append(Data(data[data.startIndex + offset..<data.startIndex + offset + size]))
+            offset += size
         }
 
         logger.info("AdvertPath: timestamp=\(recvTimestamp) pathLen=\(pathLen) hops=\(hashes.count)")

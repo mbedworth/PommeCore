@@ -181,8 +181,11 @@ public struct PathDiscoveryResult: Sendable {
 /// Advert path info for a contact.
 public struct AdvertPathInfo: Sendable {
     public let recvTimestamp: UInt32
+    /// Packed, as the radio sends it. Read `hopCount`.
     public let pathLen: UInt8
     public let pathHashes: [Data]
+
+    public var hopCount: Int? { PathLen.hopCount(pathLen) }
 
     public init(recvTimestamp: UInt32, pathLen: UInt8, pathHashes: [Data]) {
         self.recvTimestamp = recvTimestamp

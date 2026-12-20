@@ -480,7 +480,7 @@ extension PommeCoreViewModel {
         // and `hops == 0` would never match it.
         if message.hopCount == 0,
            let contact = contactStore.contacts.first(where: { $0.publicKeyPrefix == message.contactKeyHash }),
-           contact.outPathLen > 0 {
+           contact.isRouted {
             DebugLogger.shared.log("PATH AUTO-RESET: \(contact.name) sent direct msg but outPathLen=\(contact.outPathLen) — resetting", level: .info)
             contactStore.resetPath(for: contact)
         }

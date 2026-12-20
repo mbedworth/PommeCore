@@ -91,17 +91,15 @@ struct ChatView: View {
 
     private var routeLabel: String {
         let c = liveContact
-        if c.outPathLen == 0 { return "Direct" }
-        if c.outPathLen < 0 { return c.outPath.isEmpty ? "Auto" : "Flood" }
-        // Lower 6 bits = hop count (upper 2 bits = hash_mode)
-        let hops = Int(c.outPathLen) & 0x3F
-        return formatHopCount(hops)
+        if c.isDirect { return "Direct" }
+        if !c.hasKnownPath { return c.outPath.isEmpty ? "Auto" : "Flood" }
+        return formatHopCount(c.pathHopCount)
     }
 
     private var routeColor: Color {
         let c = liveContact
-        if c.outPathLen == 0 { return MeshTheme.connected }
-        if c.outPathLen < 0 { return c.outPath.isEmpty ? MeshTheme.textSecondary : MeshTheme.statusWarn }
+        if c.isDirect { return MeshTheme.connected }
+        if !c.hasKnownPath { return c.outPath.isEmpty ? MeshTheme.textSecondary : MeshTheme.statusWarn }
         return MeshTheme.accent
     }
 

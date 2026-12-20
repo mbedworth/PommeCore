@@ -154,7 +154,7 @@ struct ContactRowView: View {
 
     @ViewBuilder
     private var pathIndicator: some View {
-        if contact.outPathLen == 0 {
+        if contact.isDirect {
             Text("direct")
                 .font(.caption2)
                 .foregroundStyle(MeshTheme.connected)

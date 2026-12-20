@@ -346,7 +346,9 @@ struct TraceRouteResultView: View {
     }
 
     private func nodeName(for hash: Data) -> String {
-        if let contact = contactStore.contacts.first(where: { $0.publicKeyPrefix == hash }) {
+        if hash.isEmpty { return connectionManager.connectedDeviceName ?? String(localized: "Local") }
+        let matches = contactStore.contacts.filter { $0.publicKey.starts(with: hash) }
+        if let contact = matches.first(where: { $0.type == .repeater }) ?? matches.first {
             return contactStore.displayName(for: contact)
         }
         return Data(hash.prefix(4)).hexFormatted(separator: ":")
@@ -499,7 +501,7 @@ struct AdvertPathView: View {
                         .foregroundStyle(MeshTheme.textPrimary)
                     Spacer()
                     // Decoded: the raw byte carries the hash size too.
-                    Text("\(PathLen.hopCount(pathInfo.pathLen) ?? 0)")
+                    Text("\(pathInfo.hopCount ?? 0)")
                         .foregroundStyle(MeshTheme.textPrimary)
                 }
 
@@ -538,7 +540,8 @@ struct AdvertPathView: View {
     }
 
     private func nodeName(for hash: Data) -> String {
-        if let contact = contactStore.contacts.first(where: { $0.publicKeyPrefix == hash }) {
+        let matches = contactStore.contacts.filter { $0.publicKey.starts(with: hash) }
+        if let contact = matches.first(where: { $0.type == .repeater }) ?? matches.first {
             return contactStore.displayName(for: contact)
         }
         if hash.count < 6 {
