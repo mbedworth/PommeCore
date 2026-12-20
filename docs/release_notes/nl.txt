@@ -1,9 +1,13 @@
-Deze versie repareert vier dingen die stil niet werkten. Eén werd door een gebruiker gemeld, en bij het uitzoeken kwamen de andere drie boven.
+Deze versie werkt met radiofirmware 1.19 en lost een lange lijst problemen op, waarvan er meerdere door gebruikers zijn gemeld. Bedankt voor de meldingen.
 
-- ‘Kanalen Eerst’ werkt weer. De schakelaar onder Instellingen, Uiterlijk bewaarde je voorkeur wel, maar niets las die uit — hem aanzetten deed dus helemaal niets. Je kanalen staan weer boven je contacten, en er staat nu bij dat de instelling geldt wanneer de lijst ‘Alle’ toont in plaats van één type. Dank aan degene die dit meldde: van buitenaf was niet te zien dat juist de instelling het kapotte deel was. De naam was daarnaast in zeven talen onduidelijk of simpelweg verkeerd, en is herschreven.
+- Berichten: berichten van roomservers komen niet meer als lege ballonnen aan. Een direct bericht wordt niet meer als mislukt gemarkeerd terwijl het wordt verzonden, nieuwe pogingen komen minder vaak dubbel aan en lange kanaalberichten worden niet meer afgekapt.
 
-- Je meldingsinstellingen blijven weer bewaard, en de instellingen die verdwenen waren zijn terug. Een update van maart gaf de plek waar deze schakelaars werden opgeslagen een nieuwe naam zonder de oude waarden mee te nemen, dus wie een melding had uitgezet, zag die zichzelf stil weer aanzetten. PommeCore herstelt die oorspronkelijke keuze nu, tenzij je hem sindsdien opnieuw hebt ingesteld — je meest recente keuze gaat altijd voor. Daarnaast werden deze schakelaars met iCloud-synchronisatie uit helemaal niet opgeslagen en vielen ze bij elke start terug. Onder Instellingen, Meldingen blijven ze nu netjes staan, met of zonder iCloud.
+- Contacten: een voorgesteld contact accepteren slaat het nu op in je radio, en negeren geeft geen foutmelding meer. Een lange lijst voorstellen klapt in en heeft de knop 'Alles negeren'. Contactlinks kunnen weer worden geïmporteerd.
 
-- De batterijkalibratie kan worden gereset. PommeCore leert in de loop van de tijd een correctie voor je batterij, zodat het percentage iets betekent voor jouw cel. Was die correctie geleerd uit een slechte meting, of heb je de batterij vervangen, dan was er geen manier om haar te wissen en bleef het verkeerde percentage voorgoed staan. Instellingen, Apparaatinformatie, Batterij toont nu de meting die je radio werkelijk verstuurde, naast ‘Kalibratie resetten’.
+- Automatisch toevoegen: de schakelaars kiezen nu de juiste contacttypen en verschijnen wanneer 'Handmatig Contacten toevoegen' aan staat. Controleer de nieuwe schakelaar 'Oudste vervangen indien vol'. De oude schakelaar 'Chatgebruikers' zette die per ongeluk aan.
 
-- Verschillende uitlegteksten bestaan nu in je eigen taal. Twee stukken hulptekst waren alleen in het Engels geschreven, en de schakelaar ‘Kanalen Eerst’ had helemaal geen uitleg. Ze zijn in alle twaalf talen vertaald, en de controle die naar onvertaalde schermen zoekt, miste er een hele categorie van — daarom hielden ze het zo lang uit.
+- Standaardregio: die komt nu aan op de radio. Heb je die eerder in de app ingesteld, stel hem dan opnieuw in.
+
+- Netwerkhulpmiddelen: 'Ontdekken' werkt en vindt repeaters en sensoren binnen direct bereik. Traceerroute en Ping werken op meer routes, en contacten met langere routeringscodes behouden hun route.
+
+- Instellingen: GPS toont met firmware 1.19 de juiste status, een geweigerde wijziging geeft nu de reden, 'Willekeurig maken' stelt een nieuwe Bluetooth-pincode in en het wijzigen van privacy-instellingen schakelt het delen van omgevingstelemetrie niet meer uit.

@@ -1,9 +1,13 @@
-Esta versión arregla cuatro cosas que llevaban tiempo sin funcionar en silencio. Una la comunicó un usuario, y al investigarla aparecieron las otras tres.
+Esta versión es compatible con el firmware de radio 1.19 y corrige una larga lista de cosas que no funcionaban, varias de ellas comunicadas por usuarios. Gracias por los avisos.
 
-- «Canales Primero» vuelve a funcionar. El interruptor de Ajustes, Apariencia guardaba tu preferencia y nada la leía, así que activarlo no hacía absolutamente nada. Tus canales vuelven a quedar por encima de los contactos, y ahora se explica que solo actúa cuando la lista muestra «Todo» en lugar de un único tipo. Gracias a quien lo comunicó: desde fuera no había forma de ver que lo roto era el propio ajuste. Su nombre también era confuso o directamente incorrecto en siete idiomas, y se ha reescrito.
+- Mensajes: las publicaciones de los servidores de sala ya no llegan como burbujas vacías. Un mensaje directo ya no se marca como fallido mientras se envía, es menos probable que los reintentos lleguen duplicados y los mensajes largos de canal ya no se cortan.
 
-- Tus ajustes de notificaciones se vuelven a guardar, y los que se habían perdido están de vuelta. Una actualización de marzo cambió el nombre del lugar donde se guardaban estos interruptores sin arrastrar los valores anteriores, así que a quien hubiera desactivado una notificación se le volvía a activar sin avisar. PommeCore recupera ahora esa elección original, salvo que la hayas vuelto a fijar desde entonces: lo último que elegiste siempre manda. Además, con la sincronización de iCloud desactivada, estos interruptores no se guardaban en absoluto y volvían a su estado inicial en cada arranque. En Ajustes, Notificaciones ya se conservan como es debido, con iCloud o sin él.
+- Contactos: aceptar un contacto sugerido ahora lo guarda en la radio, y descartarlo ya no muestra un error. Una lista larga de sugerencias se pliega y tiene el botón «Descartar todo». Los enlaces de contacto vuelven a poder importarse.
 
-- La calibración de la batería se puede reiniciar. PommeCore aprende con el tiempo una corrección para tu batería, para que el porcentaje signifique algo en tu celda concreta. Si esa corrección se aprendió de una lectura mala, o cambiaste la batería, no había manera de borrarla y el porcentaje equivocado era permanente. Ajustes, Información del dispositivo, Batería muestra ahora la lectura que envió realmente tu radio, junto a «Reiniciar calibración».
+- Añadir automáticamente: los interruptores ahora eligen los tipos de contacto correctos y aparecen cuando «Añadir contactos manual» está activado. Revisa el nuevo interruptor «Reemplazar el más antiguo cuando esté lleno». El antiguo interruptor «Usuarios del chat» lo activaba por error.
 
-- Varias explicaciones ya existen en tu idioma. Dos textos de ayuda solo se habían escrito en inglés, y el interruptor «Canales Primero» no tenía explicación alguna. Están traducidos a los doce idiomas, y la comprobación que busca pantallas sin traducir se dejaba fuera toda una categoría, que es por lo que sobrevivieron tanto tiempo.
+- Región predeterminada: ahora llega a la radio. Si la configuraste antes en la app, vuelve a configurarla.
+
+- Herramientas de red: «Descubrir» funciona y encuentra repetidores y sensores al alcance directo. La ruta de seguimiento y el ping funcionan en más rutas, y los contactos con códigos de enrutamiento más largos conservan su ruta.
+
+- Ajustes: el GPS muestra el estado correcto con el firmware 1.19, un cambio rechazado ahora explica el motivo, «Aleatorizar» establece un nuevo PIN de Bluetooth y cambiar los ajustes de privacidad ya no desactiva el uso compartido de la telemetría ambiental.
