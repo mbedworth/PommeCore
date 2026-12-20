@@ -255,9 +255,9 @@ struct ContactRowView: View {
     private var lastSeenText: String? {
         // Reference refreshTick so this recomputes every 30s for relative time updates
         _ = refreshTick
-        // Read live contact from store to pick up in-place lastAdvert updates
+        // Read live contact from store to pick up in-place activity updates
         let liveContact = contactStore.contacts.first(where: { $0.publicKeyPrefix == contact.publicKeyPrefix }) ?? contact
-        var latest = TimeInterval(liveContact.lastAdvert)
+        var latest = TimeInterval(liveContact.lastHeard())
         // Also consider last received message as a "seen" event
         if let activityDate = messageStoreManager.latestActivityDate(for: contact.publicKeyPrefix) {
             latest = max(latest, activityDate.timeIntervalSince1970)

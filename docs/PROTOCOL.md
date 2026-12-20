@@ -82,10 +82,11 @@ All uint32 values are **Little Endian**.
 
 ### CMD_ADD_UPDATE_CONTACT (9 / 0x09)
 ```
-[0x09] [pub_key: 32 bytes] [type: byte] [flags: byte] [out_path_len: signed byte] [out_path: 64 bytes] [adv_name: 32 bytes null-terminated] [last_advert: uint32 LE] [optional adv_lat: int32 LE] [optional adv_lon: int32 LE]
+[0x09] [pub_key: 32 bytes] [type: byte] [flags: byte] [out_path_len: signed byte] [out_path: 64 bytes] [adv_name: 32 bytes null-terminated] [last_advert: uint32 LE] [optional adv_lat: int32 LE] [optional adv_lon: int32 LE] [optional lastmod: uint32 LE]
 → RESP_CODE_OK or RESP_CODE_ERR
 ```
 - flags bit 0 = favourite
+- Without `lastmod` the radio stamps its own clock. `lastmod` is "last heard"; `last_advert` is the sender's clock
 - **out_path_len byte encoding:**
   - `0x00` = direct (no hops, within radio range)
   - `0xFF` = `OUT_PATH_UNKNOWN` — forces flood routing. Set by CMD_RESET_PATH.

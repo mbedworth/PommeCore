@@ -68,7 +68,7 @@ struct ChatView: View {
     private var lastSeenText: String? {
         _ = refreshTick // depend on timer for periodic refresh
         let c = liveContact
-        var latest = TimeInterval(c.lastAdvert)
+        var latest = TimeInterval(c.lastHeard())
         if let activityDate = messageStoreManager.latestActivityDate(for: contact.publicKeyPrefix) {
             latest = max(latest, activityDate.timeIntervalSince1970)
         }

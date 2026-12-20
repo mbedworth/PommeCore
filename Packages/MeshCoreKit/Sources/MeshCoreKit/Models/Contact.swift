@@ -42,6 +42,7 @@ public struct Contact: Identifiable, Codable, Sendable, Hashable {
         lhs.flags == rhs.flags &&
         lhs.name == rhs.name &&
         lhs.lastAdvert == rhs.lastAdvert &&
+        lhs.lastmod == rhs.lastmod &&
         lhs.outPathLen == rhs.outPathLen &&
         lhs.latitude == rhs.latitude &&
         lhs.longitude == rhs.longitude
@@ -52,6 +53,7 @@ public struct Contact: Identifiable, Codable, Sendable, Hashable {
         hasher.combine(flags)
         hasher.combine(name)
         hasher.combine(lastAdvert)
+        hasher.combine(lastmod)
         hasher.combine(outPathLen)
         hasher.combine(latitude)
         hasher.combine(longitude)
@@ -110,7 +112,7 @@ public struct Contact: Identifiable, Codable, Sendable, Hashable {
     public let outPath: Data
 
     /// Last modification timestamp (for incremental sync).
-    public let lastmod: UInt32
+    public var lastmod: UInt32
 
     /// Whether this contact is marked as a favourite (bit 0 of flags).
     public var isFavourite: Bool {
@@ -127,9 +129,20 @@ public struct Contact: Identifiable, Codable, Sendable, Hashable {
         (flags & 0x04) != 0
     }
 
-    /// Last time this contact was seen on the mesh (derived from lastAdvert).
+    /// When this contact was last heard, or 0 if unknown.
+    ///
+    /// `lastmod` is stamped by our own radio on every advert, message and path
+    /// update. `lastAdvert` is the sender's clock, which is often unset or ahead,
+    /// so it is only the fallback. A time in the future is never believed.
+    public func lastHeard(now: Date = Date()) -> UInt32 {
+        let latestPlausible = now.epochUInt32 &+ 300
+        return [lastmod, lastAdvert].first { $0 >= 1_000_000_000 && $0 <= latestPlausible } ?? 0
+    }
+
+    /// Last time this contact was seen on the mesh.
     public var lastSeen: Date {
-        lastAdvert > 0 ? lastAdvert.asDate : Date.distantPast
+        let heard = lastHeard()
+        return heard > 0 ? heard.asDate : Date.distantPast
     }
 
     /// Return a copy with updated flags.

@@ -68,7 +68,8 @@ public enum MeshCoreProtocol {
         advName: String,
         lastAdvert: UInt32,
         latitude: Int32,
-        longitude: Int32
+        longitude: Int32,
+        lastmod: UInt32 = 0
     ) -> Data {
         var frame = Data([MeshCoreCommand.addUpdateContact.rawValue])
         // Full 32-byte public key
@@ -105,6 +106,11 @@ public enum MeshCoreProtocol {
         // adv_lon: int32 LE
         var lon = longitude
         frame.append(Data(bytes: &lon, count: 4))
+        // Optional lastmod. Without it the radio stamps its own clock, which
+        // would make every edit look like the contact had just been heard.
+        if lastmod >= 1_000_000_000 {
+            appendUInt32(&frame, lastmod)
+        }
         return frame
     }
 
@@ -347,7 +353,8 @@ public enum MeshCoreProtocol {
             advName: contact.name,
             lastAdvert: contact.lastAdvert,
             latitude: microDegrees(contact.latitude),
-            longitude: microDegrees(contact.longitude)
+            longitude: microDegrees(contact.longitude),
+            lastmod: contact.lastmod
         )
     }
 

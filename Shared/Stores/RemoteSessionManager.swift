@@ -1382,13 +1382,13 @@ final class RemoteSessionManager {
         let key = contact.publicKeyPrefix
         if contact.isRouted, !contact.outPath.isEmpty {
             let info = AdvertPathInfo(
-                recvTimestamp: contact.lastAdvert,
+                recvTimestamp: contact.lastHeard(),
                 pathLen: UInt8(bitPattern: contact.outPathLen),
                 pathHashes: contact.pathHashes
             )
             advertPathByContact[key] = info
         } else if contact.isDirect {
-            let info = AdvertPathInfo(recvTimestamp: contact.lastAdvert, pathLen: 0, pathHashes: [])
+            let info = AdvertPathInfo(recvTimestamp: contact.lastHeard(), pathLen: 0, pathHashes: [])
             advertPathByContact[key] = info
         } else {
             showError?(String(localized: "No path data available for this contact."))
