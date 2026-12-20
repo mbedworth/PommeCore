@@ -1,9 +1,13 @@
-Ta wersja naprawia cztery rzeczy, które po cichu nie działały. Jedną zgłosił użytkownik, a przy jej badaniu wyszły pozostałe trzy.
+Ta wersja obsługuje firmware radia 1.19 i naprawia długą listę rzeczy, które nie działały, w tym kilka zgłoszonych przez użytkowników. Dziękujemy za zgłoszenia.
 
-- „Najpierw kanały” znów działa. Przełącznik w Ustawienia, Wygląd zapisywał Twoje ustawienie, ale nic go nie czytało — włączenie nie dawało więc zupełnie nic. Twoje kanały wracają nad kontakty, a teraz jest też wyjaśnione, że ustawienie działa, gdy lista pokazuje „Wszystkie”, a nie jeden typ. Dzięki osobie, która to zgłosiła: z zewnątrz nie było widać, że zepsutą częścią jest samo ustawienie. Jego nazwa była ponadto niejasna lub po prostu błędna w siedmiu językach i została napisana od nowa.
+- Wiadomości: wpisy z serwerów pokojów nie przychodzą już jako puste dymki. Wiadomość bezpośrednia nie jest już oznaczana jako nieudana w trakcie wysyłania, ponowne próby rzadziej docierają podwójnie, a długie wiadomości na kanałach nie są już obcinane.
 
-- Twoje ustawienia powiadomień znów są zapamiętywane, a te, które zniknęły, wróciły. Aktualizacja z marca zmieniła nazwę miejsca, w którym te przełączniki były zapisywane, i nie przeniosła starych wartości — komu powiadomienie było wyłączone, temu po cichu włączyło się z powrotem. PommeCore przywraca teraz ten pierwotny wybór, chyba że od tego czasu ustawiłeś go ponownie: zawsze liczy się twój najnowszy wybór. Poza tym przy wyłączonej synchronizacji z iCloud te przełączniki wcale nie były zapisywane i wracały przy każdym uruchomieniu. W Ustawienia, Powiadomienia trzymają się teraz jak należy, z iCloud i bez niego.
+- Kontakty: przyjęcie sugerowanego kontaktu zapisuje go teraz w radiu, a odrzucenie nie pokazuje już błędu. Długa lista sugestii zwija się i ma przycisk „Odrzuć wszystkie”. Linki kontaktów można znów importować.
 
-- Kalibrację baterii można zresetować. PommeCore z czasem uczy się korekty dla Twojej baterii, żeby procenty znaczyły coś na Twoim ogniwie. Jeśli ta korekta została wyuczona ze złego odczytu albo wymieniłeś baterię, nie było sposobu, by ją usunąć, i błędne procenty zostawały na stałe. Ustawienia, Informacje o urządzeniu, Bateria pokazuje teraz odczyt, który radio naprawdę wysłało, obok „Reset kalibracji”.
+- Automatyczne dodawanie: przełączniki wybierają teraz właściwe typy kontaktów i pojawiają się, gdy włączone jest „Dodawanie kontaktów ręczne”. Sprawdź nowy przełącznik „Po zapełnieniu zastępuj najstarsze”. Stary przełącznik „Użytkownicy czatu” włączał go przez pomyłkę.
 
-- Kilka objaśnień istnieje wreszcie w Twoim języku. Dwa teksty pomocy były napisane tylko po angielsku, a przełącznik „Najpierw kanały” nie miał objaśnienia wcale. Są przetłumaczone na wszystkie dwanaście języków, a kontrola szukająca nieprzetłumaczonych ekranów pomijała całą ich klasę — dlatego przetrwały tak długo.
+- Domyślny region: teraz trafia do radia. Jeśli był wcześniej ustawiony w aplikacji, ustaw go ponownie.
+
+- Narzędzia sieciowe: „Odkryj” działa i znajduje repeatery oraz czujniki w bezpośrednim zasięgu. Śledzenie trasy i Ping działają na większej liczbie tras, a kontakty z dłuższymi kodami trasowania zachowują swoją trasę.
+
+- Ustawienia: GPS pokazuje właściwy stan z firmware 1.19, odrzucona zmiana podaje teraz powód, „Losować” ustawia nowy PIN Bluetooth, a zmiana ustawień prywatności nie wyłącza już udostępniania telemetrii środowiskowej.
