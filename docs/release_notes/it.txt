@@ -11,3 +11,5 @@ Questa versione supporta il firmware radio 1.19 e corregge un lungo elenco di co
 - Strumenti di rete: «Scopri» funziona e trova ripetitori e sensori nel raggio diretto. Traccia percorso e Ping funzionano su più percorsi, e i contatti con codici di instradamento più lunghi mantengono il loro percorso.
 
 - Impostazioni: il GPS mostra lo stato corretto con il firmware 1.19, una modifica rifiutata ora ne indica il motivo, «Casualizza» imposta un nuovo PIN Bluetooth e la modifica delle impostazioni sulla privacy non disattiva più la condivisione della telemetria ambientale.
+
+- Ultima attività: i contatti e i ripetitori con l'orologio errato non mostrano più «Mai visto» e non finiscono più in cima all'elenco.

@@ -11,3 +11,5 @@ Tato verze podporuje firmware rádia 1.19 a opravuje dlouhý seznam věcí, kter
 - Síťové nástroje: „Objevit“ funguje a najde repeatery a senzory v přímém dosahu. Trasování trasy a Ping fungují na více trasách a kontakty s delšími směrovacími kódy si trasu zachovají.
 
 - Nastavení: GPS s firmwarem 1.19 ukazuje správný stav, odmítnutá změna nyní uvede důvod, „Náhodit“ nastaví nový PIN pro Bluetooth a změna nastavení soukromí už nevypne sdílení telemetrie prostředí.
+
+- Naposledy viděno: kontakty a repeatery se špatně nastavenými hodinami už neukazují „Nikdy neviděno“ a neskáčou na začátek seznamu.

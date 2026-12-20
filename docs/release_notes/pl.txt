@@ -11,3 +11,5 @@ Ta wersja obsługuje firmware radia 1.19 i naprawia długą listę rzeczy, któr
 - Narzędzia sieciowe: „Odkryj” działa i znajduje repeatery oraz czujniki w bezpośrednim zasięgu. Śledzenie trasy i Ping działają na większej liczbie tras, a kontakty z dłuższymi kodami trasowania zachowują swoją trasę.
 
 - Ustawienia: GPS pokazuje właściwy stan z firmware 1.19, odrzucona zmiana podaje teraz powód, „Losować” ustawia nowy PIN Bluetooth, a zmiana ustawień prywatności nie wyłącza już udostępniania telemetrii środowiskowej.
+
+- Ostatnio widziane: kontakty i repeatery ze źle ustawionym zegarem nie pokazują już „Nigdy nie widziany” i nie trafiają na początek listy.

@@ -11,3 +11,5 @@ Cette version prend en charge le micrologiciel radio 1.19 et corrige une longue 
 - Outils réseau : « Découvrir » fonctionne et trouve les répéteurs et capteurs à portée directe. Trace Route et Ping fonctionnent sur davantage de routes, et les contacts avec des codes de routage plus longs conservent leur route.
 
 - Réglages : le GPS affiche le bon état avec le micrologiciel 1.19, une modification refusée en indique la raison, « Randomiser » définit un nouveau code PIN Bluetooth et la modification des réglages de confidentialité ne désactive plus le partage de la télémétrie d'environnement.
+
+- Dernière activité : les contacts et répéteurs dont l'horloge est mal réglée n'affichent plus « Jamais vu » et ne passent plus en tête de liste.

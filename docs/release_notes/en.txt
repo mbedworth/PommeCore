@@ -11,3 +11,5 @@ This release works with radio firmware 1.19 and fixes a long list of things that
 - Network tools: Discover works, finding repeaters and sensors in direct range. Trace Route and Ping work on more routes, and contacts with longer routing codes keep their route.
 
 - Settings: GPS shows the correct state with firmware 1.19, a refused change now says why, Randomize sets a new Bluetooth PIN, and changing privacy settings no longer turns off environment telemetry sharing.
+
+- Last seen: contacts and repeaters whose own clock is wrong no longer show "Never seen" or jump to the top of the list.

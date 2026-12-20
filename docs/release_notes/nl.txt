@@ -11,3 +11,5 @@ Deze versie werkt met radiofirmware 1.19 en lost een lange lijst problemen op, w
 - Netwerkhulpmiddelen: 'Ontdekken' werkt en vindt repeaters en sensoren binnen direct bereik. Traceerroute en Ping werken op meer routes, en contacten met langere routeringscodes behouden hun route.
 
 - Instellingen: GPS toont met firmware 1.19 de juiste status, een geweigerde wijziging geeft nu de reden, 'Willekeurig maken' stelt een nieuwe Bluetooth-pincode in en het wijzigen van privacy-instellingen schakelt het delen van omgevingstelemetrie niet meer uit.
+
+- Laatst gezien: contacten en repeaters met een verkeerd ingestelde klok tonen niet meer 'Nooit gezien' en springen niet meer bovenaan de lijst.
