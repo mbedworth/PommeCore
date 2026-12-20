@@ -135,7 +135,7 @@ public final class DeviceConfig {
     public var blePIN: UInt32 = 0
 
     /// Auto-add bitmask: bit 0 = chat, bit 1 = repeater, bit 2 = room, bit 3 = sensor.
-    public var autoAddBitmask: UInt8 = 0x0F  // default: all types
+    public var autoAddBitmask: UInt8 = 0  // read from the radio
     /// Maximum hop count for auto-add. From RESP_CODE_AUTOADD_CONFIG byte 2.
     public var autoAddMaxHops: UInt8 = 3
 
@@ -215,7 +215,7 @@ public final class DeviceConfig {
         telemetryLocation = 0
         multiACK = 0
         blePIN = 0
-        autoAddBitmask = 0x0F
+        autoAddBitmask = 0
         autoAddMaxHops = 3
         defaultFloodScope = ""
         deviceTimeEpoch = 0

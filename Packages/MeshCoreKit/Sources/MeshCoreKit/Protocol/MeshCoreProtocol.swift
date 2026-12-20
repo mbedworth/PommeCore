@@ -8,6 +8,7 @@
 //  Copyright © 2026 Michael P. Bedworth. All rights reserved.
 //
 
+import CryptoKit
 import Foundation
 
 /// Encodes MeshCore protocol command frames for transmission to the device.
@@ -243,14 +244,38 @@ public enum MeshCoreProtocol {
         return frame
     }
 
-    /// CMD_IMPORT_CONTACT (code 18) — import a contact from a meshcore:// URL string.
-    public static func buildImportContact(url: String) -> Data {
-        var frame = Data([MeshCoreCommand.importContact.rawValue])
-        if let urlData = url.data(using: .utf8) {
-            frame.append(urlData)
+    /// CMD_IMPORT_CONTACT (code 18). The radio wants the advert packet itself, so
+    /// the hex in the `meshcore://` link is decoded here. Nil if it is not hex.
+    public static func buildImportContact(url: String) -> Data? {
+        guard let packet = contactLinkPacket(url) else { return nil }
+        return Data([MeshCoreCommand.importContact.rawValue]) + packet
+    }
+
+    public static func contactLinkPacket(_ url: String) -> Data? {
+        let scheme = "meshcore://"
+        guard url.lowercased().hasPrefix(scheme) else { return nil }
+        let hex = Array(url.dropFirst(scheme.count).utf8)
+        guard !hex.isEmpty, hex.count % 2 == 0 else { return nil }
+        var packet = Data()
+        for i in stride(from: 0, to: hex.count, by: 2) {
+            guard let byte = UInt8(String(decoding: hex[i...i + 1], as: UTF8.self), radix: 16) else { return nil }
+            packet.append(byte)
         }
-        frame.append(0x00) // null terminator
-        return frame
+        return packet
+    }
+
+    /// The sender's public key inside an advert packet.
+    /// Layout: header(1) [transport codes(4)] path_len(1) path public_key(32) …
+    public static func advertPublicKey(_ packet: Data) -> Data? {
+        let bytes = [UInt8](packet)
+        guard let header = bytes.first else { return nil }
+        let route = header & 0x03
+        var offset = (route == 0 || route == 3) ? 5 : 1
+        guard offset < bytes.count else { return nil }
+        let pathLen = bytes[offset]
+        offset += 1 + Int(pathLen & 0x3F) * (Int(pathLen >> 6) + 1)
+        guard offset + 32 <= bytes.count else { return nil }
+        return Data(bytes[offset..<offset + 32])
     }
 
     // MARK: - Channels
@@ -463,7 +488,9 @@ public enum MeshCoreProtocol {
     }
 
     /// CMD_SET_AUTOADD_CONFIG (code 58).
-    /// Bitmask: bit 0 = chat users, bit 1 = repeaters, bit 2 = room servers, bit 3 = sensors.
+    /// Bitmask: 0x01 = replace oldest when full, 0x02 = chat users, 0x04 = repeaters,
+    /// 0x08 = room servers, 0x10 = sensors. The type bits count only while manual
+    /// add is on; with it off the radio adds every type.
     public static func buildSetAutoAddConfig(bitmask: UInt8) -> Data {
         Data([MeshCoreCommand.setAutoAddConfig.rawValue, bitmask])
     }
@@ -481,14 +508,22 @@ public enum MeshCoreProtocol {
         Data([MeshCoreCommand.getDefaultFloodScope.rawValue])
     }
 
-    /// CMD_SET_DEFAULT_FLOOD_SCOPE (code 63) — set default flood scope region name.
-    /// Pass an empty string to clear the default scope.
-    public static func buildSetDefaultFloodScope(name: String) -> Data {
+    /// CMD_SET_DEFAULT_FLOOD_SCOPE (code 63).
+    /// Frame: code(1) name(31, zero-padded) key(16); the code alone clears it.
+    ///
+    /// A shorter frame also clears it and answers OK, so there is no partial form.
+    /// A public region's key is the first 16 bytes of SHA-256 of `#name`. A private
+    /// (`$`) region's key cannot be derived, so this returns nil for one, as it
+    /// does for a name over 30 bytes.
+    public static func buildSetDefaultFloodScope(name: String) -> Data? {
         var frame = Data([MeshCoreCommand.setDefaultFloodScope.rawValue])
-        if !name.isEmpty, let payload = name.data(using: .utf8) {
-            frame.append(payload)
-        }
-        frame.append(0x00)
+        let bare = name.hasPrefix("#") ? String(name.dropFirst()) : name
+        if bare.isEmpty { return frame }
+        let bytes = Data(bare.utf8)
+        guard !bare.hasPrefix("$"), bytes.count <= 30 else { return nil }
+        frame.append(bytes)
+        frame.append(Data(repeating: 0, count: 31 - bytes.count))
+        frame.append(contentsOf: SHA256.hash(data: Data("#\(bare)".utf8)).prefix(16))
         return frame
     }
 

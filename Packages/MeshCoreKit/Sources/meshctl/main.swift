@@ -832,7 +832,9 @@ func cmdReplayProfile(_ opts: Options) async throws {
         multiACK: u8("multiACK"))))
     sequence.append(("auto-add config", MeshCoreProtocol.buildSetAutoAddConfig(bitmask: u8("autoAddBitmask"))))
     if let scope = radio["defaultFloodScope"] as? String, !scope.isEmpty {
-        sequence.append(("default flood scope", MeshCoreProtocol.buildSetDefaultFloodScope(name: scope)))
+        if let frame = MeshCoreProtocol.buildSetDefaultFloodScope(name: scope) {
+            sequence.append(("default flood scope", frame))
+        }
     }
     if u32("rxDelayBase") > 0 || u32("airtimeFactor") > 0 {
         sequence.append(("tuning params", MeshCoreProtocol.buildSetTuningParams(

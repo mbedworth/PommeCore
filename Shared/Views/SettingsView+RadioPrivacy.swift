@@ -461,6 +461,12 @@ struct PrivacySection: View {
         )
     }
 
+    /// The radio takes 0 or exactly six digits and refuses anything else.
+    private var validPIN: UInt32? {
+        guard let pin = UInt32(pinText), pin == 0 || (100_000...999_999).contains(pin) else { return nil }
+        return pin
+    }
+
     private func autoAddBinding(bit: UInt8) -> Binding<Bool> {
         Binding(
             get: { config.autoAddBitmask & bit != 0 },
@@ -486,7 +492,7 @@ struct PrivacySection: View {
             .tint(MeshTheme.accent)
             .listRowBackground(MeshTheme.surface)
 
-            if config.manualAddContacts == 0 {
+            if config.manualAddContacts != 0 {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 4) {
                         Text("Auto-Add Contact Types")
@@ -494,17 +500,24 @@ struct PrivacySection: View {
                             .foregroundStyle(MeshTheme.textSecondary)
                         InfoButton(text: "Chat = people, Repeaters extend range, Room Servers host group chats, Sensors report data.")
                     }
-                    Toggle("Chat Users", isOn: autoAddBinding(bit: 0x01))
+                    Toggle("Chat Users", isOn: autoAddBinding(bit: 0x02))
                         .tint(MeshTheme.accent)
-                    Toggle("Repeaters", isOn: autoAddBinding(bit: 0x02))
+                    Toggle("Repeaters", isOn: autoAddBinding(bit: 0x04))
                         .tint(MeshTheme.accent)
-                    Toggle("Room Servers", isOn: autoAddBinding(bit: 0x04))
+                    Toggle("Room Servers", isOn: autoAddBinding(bit: 0x08))
                         .tint(MeshTheme.accent)
-                    Toggle("Sensors", isOn: autoAddBinding(bit: 0x08))
+                    Toggle("Sensors", isOn: autoAddBinding(bit: 0x10))
                         .tint(MeshTheme.accent)
                 }
                 .listRowBackground(MeshTheme.surface)
             }
+
+            Toggle(isOn: autoAddBinding(bit: 0x01)) {
+                Text("Replace Oldest When Full")
+                    .foregroundStyle(MeshTheme.accent)
+            }
+            .tint(MeshTheme.accent)
+            .listRowBackground(MeshTheme.surface)
 
             HStack {
                 Image(systemName: "battery.100")
@@ -722,7 +735,7 @@ struct PrivacySection: View {
 
                 HStack {
                     Button {
-                        connectionManager.setDevicePIN(1)
+                        connectionManager.setDevicePIN(UInt32.random(in: 100_000...999_999))
                         Task { @MainActor in
                             try? await Task.sleep(nanoseconds: 1_000_000_000)
                             connectionManager.refreshAllSettings()
@@ -736,7 +749,7 @@ struct PrivacySection: View {
                     Spacer()
 
                     Button {
-                        if let pin = UInt32(pinText), pin <= 999999 {
+                        if let pin = validPIN {
                             connectionManager.setDevicePIN(pin)
                         }
                     } label: {
@@ -744,7 +757,7 @@ struct PrivacySection: View {
                             .foregroundStyle(MeshTheme.accent)
                     }
                     .buttonStyle(.plain)
-                    .disabled(pinText.count > 6 || UInt32(pinText) == nil)
+                    .disabled(validPIN == nil)
                 }
                 .listRowBackground(MeshTheme.surface)
             }
