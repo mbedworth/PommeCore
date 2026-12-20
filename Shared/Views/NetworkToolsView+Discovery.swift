@@ -177,7 +177,7 @@ struct DiscoverView: View {
                     .foregroundStyle(MeshTheme.accent)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(node.name.isEmpty ? "Unknown" : node.name)
+                Text(verbatim: node.name.isEmpty ? node.publicKey.hexCompact : node.name)
                     .font(.body)
                     .foregroundStyle(MeshTheme.textPrimary)
                 HStack(spacing: 8) {

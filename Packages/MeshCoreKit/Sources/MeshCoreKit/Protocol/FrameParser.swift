@@ -1100,16 +1100,13 @@ public enum FrameParser {
     // MARK: - Control Data (0x8E)
 
     /// PUSH_CODE_CONTROL_DATA (0x8E) — control packet (discover responses, etc.).
-    /// Layout: SNR(int8) RSSI(int8) path_len(1) path(variable) payload(remainder)
+    /// Layout: SNR(int8, x4) RSSI(int8) path_len(1) payload(remainder)
+    /// The companion sends no path bytes, whatever `path_len` says.
     private static func parseControlData(_ data: Data) -> ParsedResponse {
         var offset = 0
         let snr = Int8(bitPattern: readUInt8(data, offset: &offset))
         let rssi = Int8(bitPattern: readUInt8(data, offset: &offset))
         let pathLen = readUInt8(data, offset: &offset)
-
-        // Skip path bytes (6 bytes per hop)
-        let pathBytes = min(Int(pathLen) * 6, data.count - offset)
-        offset += pathBytes
 
         let payload = offset < data.count ? Data(data[offset...]) : Data()
 
