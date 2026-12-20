@@ -252,13 +252,9 @@ extension PommeCoreViewModel {
 
         case .advert(let contact):
             Self.logger.debug("PUSH Advert from: \(contact.name)")
-            // If manual add is on and this is an unknown contact, route to pending
-            let isKnown = contactStore.contacts.contains { $0.publicKeyPrefix == contact.publicKeyPrefix }
-            if !isKnown && deviceConfig.manualAddContacts != 0 {
-                contactStore.handleNewAdvert(contact, isInBackground: connectionManager.isInBackground)
-            } else {
-                contactStore.handleAdvert(contact)
-            }
+            // The radio sends this only for contacts it already holds, so it is
+            // never a suggestion. Ones not yet listed here arrive with the sync.
+            contactStore.handleAdvert(contact)
             if remoteSessionManager.isDiscovering {
                 remoteSessionManager.addAdvertAsDiscoveredNode(contact)
             }

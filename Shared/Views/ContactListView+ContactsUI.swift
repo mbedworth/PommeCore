@@ -39,49 +39,73 @@ extension ContactListView {
 
     @ViewBuilder
     var pendingContactsSection: some View {
+        let pending = contactStore.pendingNewContacts
         Section {
-            ForEach(contactStore.pendingNewContacts) { contact in
-                HStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(MeshTheme.statusWarn.opacity(0.15))
-                            .frame(width: 40, height: 40)
-                        Image(systemName: contactIconName(for: contact.type))
-                            .foregroundStyle(MeshTheme.statusWarn)
+            // A busy mesh can suggest dozens, which would push the channels and
+            // contacts off the screen, so past a few they fold away.
+            if pending.count > 3 {
+                DisclosureGroup {
+                    ForEach(pending) { pendingContactRow($0) }
+                    Button("Dismiss All", role: .destructive) {
+                        contactStore.rejectAllPendingContacts()
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(contact.name)
-                            .font(.body)
+                    .listRowBackground(MeshTheme.surface)
+                } label: {
+                    HStack {
+                        Text("Pending Contacts")
                             .foregroundStyle(MeshTheme.textPrimary)
-                        Text("New contact discovered")
-                            .font(.caption)
+                        Spacer()
+                        Text(pending.count, format: .number)
                             .foregroundStyle(MeshTheme.statusWarn)
                     }
-                    Spacer()
-                    Button {
-                        contactStore.acceptPendingContact(contact)
-                    } label: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .accessibilityLabel("Accept contact")
-                            .foregroundStyle(MeshTheme.connected)
-                    }
-                    .buttonStyle(.plain)
-                    Button {
-                        contactStore.rejectPendingContact(contact)
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .accessibilityLabel("Reject contact")
-                            .foregroundStyle(MeshTheme.disconnected)
-                    }
-                    .buttonStyle(.plain)
                 }
                 .listRowBackground(MeshTheme.surface)
+            } else {
+                ForEach(pending) { pendingContactRow($0) }
             }
         } header: {
             // Amber on purpose: here the colour *is* the signal that something
             // is waiting. It is the only header that asks for a tint.
             SectionHeader("Pending Contacts", tint: MeshTheme.statusWarn)
         }
+    }
+
+    private func pendingContactRow(_ contact: Contact) -> some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(MeshTheme.statusWarn.opacity(0.15))
+                    .frame(width: 40, height: 40)
+                Image(systemName: contactIconName(for: contact.type))
+                    .foregroundStyle(MeshTheme.statusWarn)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(contact.name)
+                    .font(.body)
+                    .foregroundStyle(MeshTheme.textPrimary)
+                Text("New contact discovered")
+                    .font(.caption)
+                    .foregroundStyle(MeshTheme.statusWarn)
+            }
+            Spacer()
+            Button {
+                contactStore.acceptPendingContact(contact)
+            } label: {
+                Image(systemName: "checkmark.circle.fill")
+                    .accessibilityLabel("Accept contact")
+                    .foregroundStyle(MeshTheme.connected)
+            }
+            .buttonStyle(.plain)
+            Button {
+                contactStore.rejectPendingContact(contact)
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .accessibilityLabel("Reject contact")
+                    .foregroundStyle(MeshTheme.disconnected)
+            }
+            .buttonStyle(.plain)
+        }
+        .listRowBackground(MeshTheme.surface)
     }
 
     /// The group rows on their own, so the unified section can show them.
