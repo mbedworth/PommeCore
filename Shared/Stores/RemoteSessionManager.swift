@@ -1126,7 +1126,7 @@ final class RemoteSessionManager {
             type: existing?.type ?? source.type,
             snr: existing?.snr ?? 0,
             rssi: existing?.rssi ?? 0,
-            pathLen: existing?.pathLen ?? UInt8(clamping: source.outPathLen),
+            pathLen: existing?.pathLen ?? (source.hasKnownPath ? UInt8(bitPattern: source.outPathLen) : 0),
             latitude: source.latitude,
             longitude: source.longitude
         ))
@@ -1167,8 +1167,8 @@ final class RemoteSessionManager {
     // MARK: - Trace Route
 
     func traceRoute(to contact: Contact) {
-        guard contact.outPathLen > 0, !contact.outPath.isEmpty else {
-            showError?(contact.outPathLen == 0
+        guard let route = TracePath(to: contact) else {
+            showError?(contact.isDirect
                 ? "This contact is a direct neighbor — no route to trace."
                 : "No path known for this contact — cannot trace route.")
             return
@@ -1177,9 +1177,7 @@ final class RemoteSessionManager {
         pendingTraceTag = tag
         pendingTraceContact = contact
         lastTraceResult = nil
-        let actualPathLen = Int(contact.outPathLen)
-        let pathData = contact.outPath.prefix(actualPathLen)
-        let frame = MeshCoreProtocol.buildSendTracePath(outPath: Data(pathData), tag: tag)
+        let frame = MeshCoreProtocol.buildSendTracePath(outPath: route.path, tag: tag, flags: route.flags)
         sendCommand?(frame, "TRACE_PATH")
 
         traceTimeoutTask?.cancel()
@@ -1194,6 +1192,7 @@ final class RemoteSessionManager {
     }
 
     func handleTraceData(_ result: TraceResult) {
+        guard result.tag == pendingTraceTag else { return }
         traceTimeoutTask?.cancel()
         lastTraceResult = result
         pendingTraceTag = nil
@@ -1205,7 +1204,7 @@ final class RemoteSessionManager {
         // If ping is in progress, record the result
         if isPinging, let sendTime = pingSendTime {
             let latency = Date().timeIntervalSince(sendTime) * 1000
-            pingResults.append(PingResult(seq: pingCount, latencyMs: latency, hops: result.hops.count, timestamp: Date()))
+            pingResults.append(PingResult(seq: pingCount, latencyMs: latency, hops: pingContact?.pathHopCount ?? 0, timestamp: Date()))
             pingSendTime = nil
             continueMultiPing()
         }
@@ -1230,7 +1229,7 @@ final class RemoteSessionManager {
     }
 
     private func startPing(contact: Contact, count: Int) {
-        guard contact.outPathLen > 0, !contact.outPath.isEmpty else {
+        guard TracePath(to: contact) != nil else {
             showError?(String(localized: "Cannot ping — no route known. Try a direct neighbor with Status Request instead."))
             return
         }
@@ -1254,9 +1253,11 @@ final class RemoteSessionManager {
         pendingTraceTag = tag
         pendingTraceContact = contact
         lastTraceResult = nil
-        let actualPathLen = Int(contact.outPathLen)
-        let pathData = contact.outPath.prefix(actualPathLen)
-        let frame = MeshCoreProtocol.buildSendTracePath(outPath: Data(pathData), tag: tag)
+        guard let route = TracePath(to: contact) else {
+            isPinging = false
+            return
+        }
+        let frame = MeshCoreProtocol.buildSendTracePath(outPath: route.path, tag: tag, flags: route.flags)
         sendCommand?(frame, "PING(\(pingCount)/\(pingTotal))")
 
         // Timeout for this ping
@@ -1379,20 +1380,14 @@ final class RemoteSessionManager {
 
     private func buildFallbackPath(for contact: Contact) {
         let key = contact.publicKeyPrefix
-        if contact.outPathLen > 0, !contact.outPath.isEmpty {
-            var hops: [Data] = []
-            var offset = 0
-            while offset + 6 <= contact.outPath.count {
-                hops.append(Data(contact.outPath[offset..<offset+6]))
-                offset += 6
-            }
+        if contact.isRouted, !contact.outPath.isEmpty {
             let info = AdvertPathInfo(
                 recvTimestamp: contact.lastAdvert,
-                pathLen: UInt8(hops.count),
-                pathHashes: hops
+                pathLen: UInt8(bitPattern: contact.outPathLen),
+                pathHashes: contact.pathHashes
             )
             advertPathByContact[key] = info
-        } else if contact.outPathLen == 0 {
+        } else if contact.isDirect {
             let info = AdvertPathInfo(recvTimestamp: contact.lastAdvert, pathLen: 0, pathHashes: [])
             advertPathByContact[key] = info
         } else {

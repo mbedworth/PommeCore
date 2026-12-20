@@ -1,6 +1,146 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "This region can't be set from here. Private regions and names over 30 bytes aren't supported.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Region kann hier nicht festgelegt werden. Private Regionen und Namen mit mehr als 30 Bytes werden nicht unterstützt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette région ne peut pas être définie depuis ici. Les régions privées et les noms de plus de 30 octets ne sont pas pris en charge."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta región no se puede configurar desde aquí. Las regiones privadas y los nombres de más de 30 bytes no están soportados."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa regione non può essere impostata da qui. Le regioni private e i nomi oltre i 30 byte non sono supportati."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze regio kan hier niet worden ingesteld. Privéregio's en namen van meer dan 30 bytes worden niet ondersteund."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta região não pode ser definida daqui. Regiões privadas e nomes com mais de 30 bytes não são suportados."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuto oblast zde nelze nastavit. Soukromé oblasti a názvy delší než 30 bajtů nejsou podporovány."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tego regionu nie można tu ustawić. Regiony prywatne i nazwy dłuższe niż 30 bajtów nie są obsługiwane."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ця область не може бути встановлена звідси. Приватні регіони та назви довші за 30 байтів не підтримуються."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この地域はここから設定できません。プライベート地域と30バイトを超える地域名はサポートされていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法从这里设置此区域。不支持私有区域和超过 30 字节的名称。"
+          }
+        }
+      }
+    },
+    "Replace Oldest When Full": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältestes ersetzen, wenn voll"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le plus ancien lorsque plein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar el más antiguo cuando esté lleno"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sostituisci il più vecchio quando pieno"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oudste vervangen indien vol"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Substituir o mais antigo quando cheio"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Při zaplnění nahradit nejstarší"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Po zapełnieniu zastępuj najstarsze"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заміняти найстаріші, коли заповнено"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "満杯時は最も古いものを置き換える"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "满时替换最旧的"
+          }
+        }
+      }
+    },
     "Dismiss All": {
       "localizations": {
         "de": {

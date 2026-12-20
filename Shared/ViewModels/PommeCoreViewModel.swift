@@ -338,6 +338,7 @@ final class PommeCoreViewModel: ObservableObject {
     /// Wire cross-store dependencies via closures (no circular references).
     private func wireStoreDependencies() {
         // ContactStore dependencies
+        connectionManager.onImportContact = { [weak self] key in self?.contactStore.forgetDismissal(of: key) }
         contactStore.sendCommand = { [weak self] data, label in self?.connectionManager.sendCommand(data, label: label) }
         contactStore.activityDateProvider = { [weak self] key in self?.messageStoreManager.latestActivityDate(for: key) }
         contactStore.hasStoredMessages = { [weak self] key in

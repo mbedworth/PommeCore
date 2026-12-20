@@ -55,7 +55,13 @@ struct MessageComposer<Accessory: View, Overlay: View>: View {
     /// are the same number, which is exactly why counting Characters here went
     /// unnoticed in twelve languages — see `MessageText`.
     private var byteCount: Int { text.utf8ByteCount }
-    private var maxBytes: Int { MessageText.maxBytes }
+    @Environment(DeviceConfig.self) private var deviceConfig
+    /// A channel is keyed by one byte, and its messages carry our name too.
+    private var maxBytes: Int {
+        conversationKey.count == 1
+            ? MessageText.channelMaxBytes(senderName: deviceConfig.deviceName)
+            : MessageText.maxBytes
+    }
 
     private var trimmed: String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)

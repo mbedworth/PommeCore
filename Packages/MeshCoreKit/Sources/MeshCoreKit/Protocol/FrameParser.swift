@@ -55,12 +55,13 @@ public enum FrameParser {
         case advertPath(AdvertPathInfo)               // RESP_CODE_ADVERT_PATH (code 22)
         case allowedRepeatFreq([FrequencyRange])      // RESP_ALLOWED_REPEAT_FREQ (code 26)
         case contactDeleted(publicKey: Data)          // PUSH_CODE_CONTACT_DELETED (0x8F)
-        case contactsFull(maxContacts: UInt16)        // PUSH_CODE_CONTACTS_FULL (0x90)
+        case contactsFull                             // PUSH_CODE_CONTACTS_FULL (0x90)
         case autoAddConfig(bitmask: UInt8, maxHops: UInt8)  // RESP_CODE_AUTOADD_CONFIG (0x19)
         case signStartResp(maxLength: UInt32)              // RESP_CODE_SIGN_START (0x13)
         case signatureResp(signature: Data)                // RESP_CODE_SIGNATURE (0x14)
         case defaultFloodScope(name: String)               // RESP_CODE_DEFAULT_FLOOD_SCOPE (0x1C, firmware 1.15.0+)
         case cliReply(text: String)                        // RESP_CODE_CLI_REPLY (0x1D, firmware 1.18.0+)
+        case channelData                              // RESP_CODE_CHANNEL_DATA_RECV (0x1B)
         case unknown(type: UInt8, payload: Data)
     }
 
@@ -233,7 +234,7 @@ public enum FrameParser {
             var offset = 0
             let bitmask = readUInt8(payload, offset: &offset)
             let maxHops = readUInt8(payload, offset: &offset)
-            logger.info("AutoAddConfig: bitmask=0x\(String(format: "%02x", bitmask)) maxHops=\(maxHops) (chat=\(bitmask & 0x01 != 0), repeater=\(bitmask & 0x02 != 0), room=\(bitmask & 0x04 != 0), sensor=\(bitmask & 0x08 != 0))")
+            logger.info("AutoAddConfig: bitmask=0x\(String(format: "%02x", bitmask)) maxHops=\(maxHops) (overwrite=\(bitmask & 0x01 != 0), chat=\(bitmask & 0x02 != 0), repeater=\(bitmask & 0x04 != 0), room=\(bitmask & 0x08 != 0), sensor=\(bitmask & 0x10 != 0))")
             return .autoAddConfig(bitmask: bitmask, maxHops: maxHops)
 
         case .allowedRepeatFreq:
@@ -244,6 +245,11 @@ public enum FrameParser {
 
         case .cliReply:
             return parseCLIReply(payload)
+
+        case .channelData:
+            // Binary datagrams from other apps. Nothing here reads them, but they
+            // sit in the message queue and have to be stepped over.
+            return .channelData
         }
     }
 
@@ -338,7 +344,7 @@ public enum FrameParser {
         case .contactsFull:
             // Firmware sends just the code byte with no payload
             logger.warning("ContactsFull: device contact storage is full")
-            return .contactsFull(maxContacts: 0)
+            return .contactsFull
         }
     }
 
@@ -505,7 +511,7 @@ public enum FrameParser {
         // meaningful bytes = hash_count * hash_size
         let pathDataLen = min(64, data.count - offset)
         let outPath: Data
-        if pathDataLen > 0 && outPathLen > 0 {
+        if pathDataLen > 0 && UInt8(bitPattern: outPathLen) != PathLen.unknown {
             let raw = UInt8(bitPattern: outPathLen)
             let hashCount = Int(raw & 0x3F)
             let hashSize = Int(raw >> 6) + 1
@@ -901,34 +907,26 @@ public enum FrameParser {
     private static func parseTraceData(_ data: Data) -> ParsedResponse {
         var offset = 0
         _ = readUInt8(data, offset: &offset) // reserved
-        let pathLen = Int(readUInt8(data, offset: &offset))
-        _ = readUInt8(data, offset: &offset) // flags
+        let pathBytes = Int(readUInt8(data, offset: &offset))
+        let flags = readUInt8(data, offset: &offset)
         let tag = readUInt32(data, offset: &offset)
         _ = readUInt32(data, offset: &offset) // auth_code
 
-        // Read path hashes (6 bytes each)
+        // path_bytes of hashes, one SNR (x4) per hash, then our own SNR.
+        let size = 1 << Int(flags & 0x03)
         var nodeHashes: [Data] = []
-        for _ in 0..<pathLen {
-            if offset + 6 <= data.count {
-                nodeHashes.append(Data(data[offset..<offset+6]))
-                offset += 6
-            }
+        for _ in 0..<(pathBytes / size) where offset + size <= data.count {
+            nodeHashes.append(Data(data[data.startIndex + offset..<data.startIndex + offset + size]))
+            offset += size
         }
+        func decibels() -> Int8 {
+            Int8((Double(Int8(bitPattern: readUInt8(data, offset: &offset))) / 4).rounded())
+        }
+        var hops = nodeHashes.map { TraceHop(nodeHash: $0, snr: decibels()) }
+        // The last leg ends here, which an empty hash stands for.
+        if offset < data.count { hops.append(TraceHop(nodeHash: Data(), snr: decibels())) }
 
-        // Read path SNRs (path_len + 1 entries, each SNR*4 as signed byte)
-        var hops: [TraceHop] = []
-        for i in 0..<pathLen {
-            let snrRaw = Int8(bitPattern: readUInt8(data, offset: &offset))
-            let snr = snrRaw / 4
-            let hash = i < nodeHashes.count ? nodeHashes[i] : Data()
-            hops.append(TraceHop(nodeHash: hash, snr: snr))
-        }
-        // Final hop SNR (destination)
-        if offset < data.count {
-            _ = readUInt8(data, offset: &offset) // skip final SNR
-        }
-
-        logger.info("TraceData: tag=\(tag) pathLen=\(pathLen) hops=\(hops.count)")
+        logger.info("TraceData: tag=\(tag) hops=\(hops.count)")
 
         return .traceData(TraceResult(tag: tag, hops: hops))
     }
@@ -1122,14 +1120,14 @@ public enum FrameParser {
     private static func parseAdvertPath(_ data: Data) -> ParsedResponse {
         var offset = 0
         let recvTimestamp = readUInt32(data, offset: &offset)
+        // path_len is packed: hop count in the low six bits, hash size above.
         let pathLen = readUInt8(data, offset: &offset)
 
         var hashes: [Data] = []
-        for _ in 0..<pathLen {
-            if offset + 6 <= data.count {
-                hashes.append(Data(data[offset..<offset+6]))
-                offset += 6
-            }
+        let size = PathLen.hashSize(pathLen)
+        for _ in 0..<(PathLen.hopCount(pathLen) ?? 0) where offset + size <= data.count {
+            hashes.append(Data(data[data.startIndex + offset..<data.startIndex + offset + size]))
+            offset += size
         }
 
         logger.info("AdvertPath: timestamp=\(recvTimestamp) pathLen=\(pathLen) hops=\(hashes.count)")

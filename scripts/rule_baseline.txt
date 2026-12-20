@@ -4,8 +4,8 @@ Shared/App/PommeCoreApp.swift:280  # rule 18: lastErrorMessage
 Shared/App/PommeCoreApp.swift:547  # rule 18: lastErrorMessage
 Shared/Models/CommunityPreset.swift:11  # rule 1/2: CommunityPresetManifest
 Shared/Views/ChatView+Channels.swift:356  # rule 18: loginStatusText
-Shared/Views/ChatView.swift:165  # rule 18: routeLabel
-Shared/Views/ChatView.swift:205  # rule 18: routeLabel
+Shared/Views/ChatView.swift:163  # rule 18: routeLabel
+Shared/Views/ChatView.swift:203  # rule 18: routeLabel
 Shared/Views/ContactListView+ChannelsUI.swift:43  # rule 18: connectionLabel
 Shared/Views/ContactRowView.swift:198  # rule 18: seenText
 Shared/Views/LineOfSight/LineOfSightView.swift:217  # rule 18: headerTitle

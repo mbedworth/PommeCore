@@ -44,19 +44,11 @@ public enum PathLen {
         return Int(raw & 0x3F)
     }
 
-    /// Hops travelled for a `path_len` held as a signed byte.
-    ///
-    /// `Contact.outPathLen` is `Int8`, where a negative value means flood or
-    /// auto rather than a count.
-    ///
-    /// - Note: that signed storage cannot represent hash modes 2 and 3, whose
-    ///   bytes set the high bit and so read as negative. Those are rare — most
-    ///   meshes use 1- or 2-byte hashes — and widening the field would be a
-    ///   persisted-`Codable` change (Critical Rules 1 and 2), so it is recorded
-    ///   here rather than silently worked around.
+    /// Hops travelled for a `path_len` held as a signed byte, as
+    /// `Contact.outPathLen` is. The sign carries nothing: three- and four-byte
+    /// hashes set the high bit, and only 0xFF (-1) means unknown.
     public static func hopCount(_ raw: Int8) -> Int? {
-        guard raw >= 0 else { return nil }
-        return hopCount(UInt8(bitPattern: raw))
+        hopCount(UInt8(bitPattern: raw))
     }
 
     /// Bytes per hop hash: 1, 2, 3 or 4.

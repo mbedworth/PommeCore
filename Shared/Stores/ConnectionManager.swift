@@ -67,6 +67,8 @@ final class ConnectionManager {
     /// wrong and genuinely needs acknowledging. Routine things that merely
     /// *happened* go to `lastNotice`.
     var lastErrorMessage: String?
+    /// Told the key of an imported contact, so an earlier dismissal does not hide it.
+    var onImportContact: ((Data) -> Void)?
 
     /// A transient, non-blocking notice: something happened, nothing is wrong,
     /// and the user does not have to do anything about it.
@@ -255,7 +257,14 @@ final class ConnectionManager {
             lastErrorMessage = String(localized: "Invalid contact link data.")
             return
         }
-        let frame = MeshCoreProtocol.buildImportContact(url: url)
+        guard let frame = MeshCoreProtocol.buildImportContact(url: url) else {
+            lastErrorMessage = String(localized: "Invalid contact link data.")
+            return
+        }
+        if let packet = MeshCoreProtocol.contactLinkPacket(url),
+           let key = MeshCoreProtocol.advertPublicKey(packet) {
+            onImportContact?(key)
+        }
         sendCommand(frame, label: "IMPORT_CONTACT")
     }
 
@@ -317,7 +326,8 @@ final class ConnectionManager {
         sendCommand(MeshCoreProtocol.buildSetOtherParams(
             manualAddContacts: manualAddContacts, telemetryBase: telemetryBase,
             telemetryLocation: telemetryLocation, advertLocPolicy: advertLocPolicy,
-            multiACK: multiACK
+            multiACK: multiACK,
+            telemetryEnvironment: deviceConfig?.telemetryEnvironment ?? 0
         ), label: "SET_OTHER_PARAMS")
     }
 
@@ -393,8 +403,12 @@ final class ConnectionManager {
     }
 
     func setDefaultFloodScope(_ name: String) {
-        sendCommand(MeshCoreProtocol.buildSetDefaultFloodScope(name: name), label: "SET_FLOOD_SCOPE")
-        deviceConfig?.defaultFloodScope = name
+        guard let frame = MeshCoreProtocol.buildSetDefaultFloodScope(name: name) else {
+            lastErrorMessage = String(localized: "This region can't be set from here. Private regions and names over 30 bytes aren't supported.")
+            return
+        }
+        sendCommand(frame, label: "SET_FLOOD_SCOPE")
+        deviceConfig?.defaultFloodScope = name.hasPrefix("#") ? String(name.dropFirst()) : name
     }
 
     func sendAppStart() {

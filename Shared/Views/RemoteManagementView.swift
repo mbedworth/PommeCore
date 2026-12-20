@@ -593,9 +593,9 @@ private extension RemoteManagementView {
                     if !getValue("ver").isEmpty {
                         Label(getValue("ver"), systemImage: "cpu")
                     }
-                    contact.outPathLen == 0
+                    contact.isDirect
                         ? Label("direct", systemImage: "arrow.triangle.branch")
-                        : Label("\(Int(contact.outPathLen & 0x3F)) hops", systemImage: "arrow.triangle.branch")
+                        : Label("\(contact.pathHopCount) hops", systemImage: "arrow.triangle.branch")
                 }
                 .font(.caption)
                 .foregroundStyle(MeshTheme.textSecondary)

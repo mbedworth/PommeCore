@@ -1505,6 +1505,11 @@ final class ContactStore {
         pendingNewContacts = []
     }
 
+    func forgetDismissal(of publicKey: Data) {
+        dismissedPending.remove(publicKey)
+        saveDismissedPending()
+    }
+
     private func saveDismissedPending() {
         UserDefaults.standard.set(dismissedPending.entries, forKey: Self.dismissedKey)
     }

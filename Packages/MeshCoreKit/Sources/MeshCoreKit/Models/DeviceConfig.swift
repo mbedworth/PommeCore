@@ -131,11 +131,13 @@ public final class DeviceConfig {
     public var manualAddContacts: UInt8 = 0
     public var telemetryBase: UInt8 = 0      // bits 0-1
     public var telemetryLocation: UInt8 = 0   // bits 2-3
+    /// Bits 4-5. No control here, but it is written back so it is not reset.
+    public var telemetryEnvironment: UInt8 = 0
     public var multiACK: UInt8 = 0
     public var blePIN: UInt32 = 0
 
     /// Auto-add bitmask: bit 0 = chat, bit 1 = repeater, bit 2 = room, bit 3 = sensor.
-    public var autoAddBitmask: UInt8 = 0x0F  // default: all types
+    public var autoAddBitmask: UInt8 = 0  // read from the radio
     /// Maximum hop count for auto-add. From RESP_CODE_AUTOADD_CONFIG byte 2.
     public var autoAddMaxHops: UInt8 = 3
 
@@ -213,9 +215,10 @@ public final class DeviceConfig {
         manualAddContacts = 0
         telemetryBase = 0
         telemetryLocation = 0
+        telemetryEnvironment = 0
         multiACK = 0
         blePIN = 0
-        autoAddBitmask = 0x0F
+        autoAddBitmask = 0
         autoAddMaxHops = 3
         defaultFloodScope = ""
         deviceTimeEpoch = 0

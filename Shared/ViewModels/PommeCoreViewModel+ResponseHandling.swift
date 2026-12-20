@@ -92,6 +92,7 @@ extension PommeCoreViewModel {
             deviceConfig.manualAddContacts = info.manualAddContacts
             deviceConfig.telemetryBase = info.telemetryByte & 0x03
             deviceConfig.telemetryLocation = (info.telemetryByte >> 2) & 0x03
+            deviceConfig.telemetryEnvironment = (info.telemetryByte >> 4) & 0x03
             deviceConfig.advertLocPolicy = info.advertLocPolicy
             deviceConfig.multiACK = info.multiACK
             deviceConfig.loadedSections.insert("selfInfo")
@@ -359,8 +360,9 @@ extension PommeCoreViewModel {
             Self.logger.info("Contact purged to make room: \(name, privacy: .public)")
             noteContactPurged(name: name)
 
-        case .contactsFull(let maxContacts):
-            Self.logger.warning("Contact storage full: \(maxContacts)")
+        case .contactsFull:
+            // The push is a bare code; the limit comes from the device info.
+            Self.logger.warning("Contact storage full")
             // Storage being full *is* worth interrupting for — new contacts will
             // silently not arrive until something is removed — but only once per
             // connection. The radio re-sends this on every failed add, which is
@@ -370,7 +372,7 @@ extension PommeCoreViewModel {
                 // Int, not the wire type: the catalog key's format specifier is
                 // generated from the interpolated type, so a UInt16 here would
                 // produce a different key from every other count in the catalog.
-                let limit = Int(maxContacts)
+                let limit = Int(deviceConfig.maxContacts)
                 connectionManager.lastErrorMessage = String(
                     localized: "Contact storage is full (\(limit) contacts). New contacts cannot be added.")
                 postEventNotification(
@@ -406,6 +408,9 @@ extension PommeCoreViewModel {
             MeshMapService.shared.uploadSignedNode(dataJSON: dataJSON, signatureHex: sigHex, publicKeyHex: pubKeyHex)
         #endif
 
+        case .channelData:
+            if messageStoreManager.isSyncingMessages { syncNextMessage() }
+
         case .unknown(let type, let payload):
             if type >= 0x80 {
                 Self.logger.debug("Ignoring push notification 0x\(String(format: "%02x", type)), \(payload.count) bytes payload")
@@ -418,6 +423,7 @@ extension PommeCoreViewModel {
     // MARK: - Response Helpers
 
     func handleErrorResponse(code: UInt8, description: String) {
+        if MeshCoreErrorCode(rawValue: code) == .notFound && messageStoreManager.handlePathCheckError() { return }
         if remoteSessionManager.handleErrorResponse(code: code, description: description) { return }
         // A waiting channel send knows which message it is, so it claims the error
         // first. `failPendingSendingMessage` only searches for *a* message in
@@ -479,7 +485,7 @@ extension PommeCoreViewModel {
         // and `hops == 0` would never match it.
         if message.hopCount == 0,
            let contact = contactStore.contacts.first(where: { $0.publicKeyPrefix == message.contactKeyHash }),
-           contact.outPathLen > 0 {
+           contact.isRouted {
             DebugLogger.shared.log("PATH AUTO-RESET: \(contact.name) sent direct msg but outPathLen=\(contact.outPathLen) — resetting", level: .info)
             contactStore.resetPath(for: contact)
         }

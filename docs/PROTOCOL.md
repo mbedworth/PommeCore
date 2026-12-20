@@ -168,7 +168,7 @@ Self telemetry: [0x27] [reserved: 3 bytes] (4 bytes total, no pubkey)
 SET: [0x3A] [bitmask: byte] [optional max_hops: byte] → RESP_CODE_OK
 GET: [0x3B] → RESP_CODE_AUTOADD_CONFIG (0x19): [bitmask: byte] [max_hops: byte]
 ```
-- Bitmask: bit0=overwrite_oldest, bit1=chat, bit2=repeater, bit3=room, bit4=sensor
+- Bitmask: bit0=overwrite_oldest, bit1=chat, bit2=repeater, bit3=room, bit4=sensor. Type bits apply only while manual add is on.
 - **CRITICAL: GET is command 59 (0x3B), NOT 58. Sending SET (58) with no payload corrupts device config.**
 
 ### Simple Commands (code → payload → response)
@@ -185,13 +185,13 @@ GET: [0x3B] → RESP_CODE_AUTOADD_CONFIG (0x19): [bitmask: byte] [max_hops: byte
 | CMD_SET_ADVERT_LATLON | 0x0E | lat(i32) + lon(i32) + optional alt(i32) microdegrees | OK/ERR |
 | CMD_REMOVE_CONTACT | 0x0F | pub_key(32) | OK/ERR |
 | CMD_SHARE_CONTACT | 0x10 | pub_key(32) | OK/ERR |
-| CMD_IMPORT_CONTACT | 0x12 | card_data(remainder) | OK/ERR |
+| CMD_IMPORT_CONTACT | 0x12 | raw advert packet (the link's hex, decoded) | OK/ERR |
 | CMD_REBOOT | 0x13 | ASCII "reboot" | (device reboots) |
 | CMD_GET_BATT_AND_STORAGE | 0x14 | (none) | RESP_BATT_AND_STORAGE (0x0C) |
 | CMD_SEND_RAW_DATA | 0x19 | payload + path | OK/ERR |
 | CMD_SEND_STATUS_REQ | 0x1B | pub_key(32) | SENT(0x06) then PUSH 0x87 |
 | CMD_GET_CHANNEL | 0x1F | channel_idx(byte) | RESP_CHANNEL_INFO (0x12) |
-| CMD_SEND_TRACE_PATH | 0x24 | tag(u32 random) + path_data | SENT(0x06) then PUSH 0x89 |
+| CMD_SEND_TRACE_PATH | 0x24 | tag(u32) + auth(u32) + flags(1: hash size 1<<n) + path (out and back) | SENT(0x06) then PUSH 0x89 |
 | CMD_SET_DEVICE_PIN | 0x25 | pin(u32): 0=random, 1=device RNG | OK/ERR |
 | CMD_GET_CUSTOM_VARS | 0x28 | (none) | RESP_CUSTOM_VARS (0x15) csv text |
 | CMD_SET_CUSTOM_VAR | 0x29 | name:value text | OK/ERR_ILLEGAL_ARG |
@@ -349,7 +349,7 @@ Packets (type 2):
 | 0x86 | PUSH_CODE_LOGIN_FAIL | (timeout/bad password) |
 | 0x87 | PUSH_CODE_STATUS_RESPONSE | reserved(1) + pubkey_prefix(6) + status_data |
 | 0x88 | PUSH_CODE_LOG_RX_DATA | SNR*4(int8) + RSSI(int8) + raw_encrypted_LoRa_bytes |
-| 0x89 | PUSH_CODE_TRACE_DATA | reserved(1) + path_len(1) + flags(1) + tag(4) + auth(4) + hashes(N) + SNRs(N+1) |
+| 0x89 | PUSH_CODE_TRACE_DATA | reserved(1) + path_len(1) + flags(1) + tag(4) + auth(4) + hashes(N bytes) + SNRs(N >> (flags & 3), x4) + final SNR |
 | 0x8A | PUSH_CODE_NEW_ADVERT | same format as RESP_CODE_CONTACT |
 | 0x8B | PUSH_CODE_TELEMETRY_RESPONSE | reserved(1) + pubkey_prefix(6) + LPP_data |
 | 0x8C | PUSH_CODE_BINARY_RESPONSE | matched by TAG |
@@ -405,7 +405,7 @@ The raw LoRa bytes are encrypted — use timing correlation only, not content.
 
 ### CMD_GET_DEFAULT_FLOOD_SCOPE / CMD_SET_DEFAULT_FLOOD_SCOPE
 Binary commands for default flood scope region name. Implemented in app as of v26.04.10.
-- `CMD_SET_DEFAULT_FLOOD_SCOPE` = `0x3F` (63) — payload: region name as null-terminated UTF-8 string. Empty (just `\0`) clears the scope.
+- `CMD_SET_DEFAULT_FLOOD_SCOPE` = `0x3F` (63) — payload: name(31, zero-padded) + key(16). Key is SHA-256 of `#name`, first 16 bytes. **Any shorter frame clears the scope and answers OK.**
 - `CMD_GET_DEFAULT_FLOOD_SCOPE` = `0x40` (64) — no payload.
 - `RESP_CODE_DEFAULT_FLOOD_SCOPE` = `0x1C` (28) — payload: name(31 bytes, null-terminated) + key(16 bytes) if configured; empty payload if not configured.
 - CLI equivalent: `region default [name]` — Repeater only. Bare `region default` returns current value; `region default <name>` sets it.

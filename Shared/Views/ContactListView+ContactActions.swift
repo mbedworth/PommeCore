@@ -67,7 +67,7 @@ extension ContactListView {
             Label("Edit Route", systemImage: "arrow.triangle.branch")
         }
 
-        if contact.outPathLen > 0 && !contact.outPath.isEmpty {
+        if contact.isRouted && !contact.outPath.isEmpty {
             Button {
                 remoteSessionManager.traceRoute(to: contact)
             } label: {
