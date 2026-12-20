@@ -164,12 +164,11 @@ Self telemetry: [0x27] [reserved: 3 bytes] (4 bytes total, no pubkey)
 ```
 
 ### CMD_SET_AUTOADD_CONFIG (58 / 0x3A) / CMD_GET_AUTOADD_CONFIG (59 / 0x3B)
-Bits: 0x01 replace oldest when full, 0x02 chat, 0x04 repeater, 0x08 room, 0x10 sensor. Type bits apply only while manual add is on.
 ```
 SET: [0x3A] [bitmask: byte] [optional max_hops: byte] → RESP_CODE_OK
 GET: [0x3B] → RESP_CODE_AUTOADD_CONFIG (0x19): [bitmask: byte] [max_hops: byte]
 ```
-- Bitmask: bit0=overwrite_oldest, bit1=chat, bit2=repeater, bit3=room, bit4=sensor
+- Bitmask: bit0=overwrite_oldest, bit1=chat, bit2=repeater, bit3=room, bit4=sensor. Type bits apply only while manual add is on.
 - **CRITICAL: GET is command 59 (0x3B), NOT 58. Sending SET (58) with no payload corrupts device config.**
 
 ### Simple Commands (code → payload → response)
