@@ -180,7 +180,7 @@ struct FrequencyScannerView: View {
                 // Snapshot contact state before dwell
                 let snapStart = Date()
                 let snapAdverts = Dictionary(uniqueKeysWithValues:
-                    contactStore.contacts.map { ($0.publicKeyPrefix, $0.lastAdvert) }
+                    contactStore.contacts.map { ($0.publicKeyPrefix, $0.lastHeard()) }
                 )
                 let snapCount = contactStore.contacts.count
 
@@ -192,7 +192,8 @@ struct FrequencyScannerView: View {
                 let newCount = contactStore.contacts.count - snapCount
                 let updatedCount = contactStore.contacts.filter { c in
                     let prev = snapAdverts[c.publicKeyPrefix] ?? 0
-                    return TimeInterval(c.lastAdvert) > snapStart.timeIntervalSince1970 && prev != c.lastAdvert
+                    let heard = c.lastHeard()
+                    return TimeInterval(heard) > snapStart.timeIntervalSince1970 && prev != heard
                 }.count
                 let packets = max(0, newCount) + updatedCount
 

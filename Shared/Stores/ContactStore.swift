@@ -259,9 +259,9 @@ final class ContactStore {
         sortedContacts(byLastSeen: false)
     }
 
-    /// Composite last-activity timestamp: max(lastAdvert, last message activity).
+    /// Composite last-activity timestamp: max(last heard, last message activity).
     func lastActivityTimestamp(for contact: Contact) -> TimeInterval {
-        var latest = TimeInterval(contact.lastAdvert)
+        var latest = TimeInterval(contact.lastHeard())
         if let activityDate = activityDateProvider?(contact.publicKeyPrefix) {
             latest = max(latest, activityDate.timeIntervalSince1970)
         }
@@ -384,16 +384,18 @@ final class ContactStore {
 
     // MARK: - Contact Activity Touch
 
-    /// Update a contact's lastAdvert to now. Call this on any activity that proves
+    /// Record that a contact was heard just now. Call this on any activity that proves
     /// the contact is alive: message received, ACK, login success, CLI response.
     func touchContact(publicKeyPrefix: Data) {
         guard let idx = contacts.firstIndex(where: { $0.publicKeyPrefix == publicKeyPrefix }) else { return }
         let now = Date().epochUInt32
-        guard contacts[idx].lastAdvert < now else { return } // already current
+        guard contacts[idx].lastHeard() < now else { return } // already current
         // Replace the full struct to ensure @Observable detects the change.
         // In-place struct field mutation may not always trigger SwiftUI view invalidation.
+        // Never lastAdvert: that is the sender's clock, it goes back to the radio
+        // on the next edit, and the radio drops adverts older than it.
         var updated = contacts[idx]
-        updated.lastAdvert = now
+        updated.lastmod = now
         contacts[idx] = updated
     }
 
@@ -903,7 +905,8 @@ final class ContactStore {
             advName: contact.name,
             lastAdvert: contact.lastAdvert,
             latitude: MeshCoreProtocol.microDegrees(contact.latitude),
-            longitude: MeshCoreProtocol.microDegrees(contact.longitude)
+            longitude: MeshCoreProtocol.microDegrees(contact.longitude),
+            lastmod: contact.lastmod
         )
         sendCommand?(frame, "UPDATE_CONTACT_FLAGS")
 
@@ -922,7 +925,8 @@ final class ContactStore {
             advName: contact.name,
             lastAdvert: contact.lastAdvert,
             latitude: MeshCoreProtocol.microDegrees(contact.latitude),
-            longitude: MeshCoreProtocol.microDegrees(contact.longitude)
+            longitude: MeshCoreProtocol.microDegrees(contact.longitude),
+            lastmod: contact.lastmod
         )
         sendCommand?(frame, "UPDATE_CONTACT_FLAGS")
 
@@ -1447,7 +1451,8 @@ final class ContactStore {
             advName: contact.name,
             lastAdvert: contact.lastAdvert,
             latitude: MeshCoreProtocol.microDegrees(contact.latitude),
-            longitude: MeshCoreProtocol.microDegrees(contact.longitude)
+            longitude: MeshCoreProtocol.microDegrees(contact.longitude),
+            lastmod: contact.lastmod
         )
         sendCommand?(frame, "SET_CONTACT_PATH(len=\(pathLen))")
 
@@ -1621,15 +1626,15 @@ final class ContactStore {
         return wasFullSync
     }
 
-    /// Ensure lastAdvert is set — if firmware sends 0, stamp with current time.
+    /// Stamp the current time when the radio sends no usable time at all.
     private func contactWithTimestamp(_ contact: Contact) -> Contact {
-        guard contact.lastAdvert < 1_000_000_000 else { return contact }
+        guard contact.lastAdvert < 1_000_000_000, contact.lastmod < 1_000_000_000 else { return contact }
         let now = Date().epochUInt32
         return Contact(
             publicKey: contact.publicKey, name: contact.name, type: contact.type,
             flags: contact.flags, outPathLen: contact.outPathLen, outPath: contact.outPath,
-            lastAdvert: now, latitude: contact.latitude, longitude: contact.longitude,
-            lastmod: contact.lastmod
+            lastAdvert: contact.lastAdvert, latitude: contact.latitude, longitude: contact.longitude,
+            lastmod: now
         )
     }
 
@@ -1639,7 +1644,7 @@ final class ContactStore {
             if contact.name.isEmpty && contact.type == .unknown {
                 // Pubkey-only advert (0x80 short form) — update timestamp on existing contact,
                 // don't replace with skeleton data.
-                contacts[idx].lastAdvert = now
+                contacts[idx].lastmod = now
                 DebugLogger.shared.log("ADVERT: timestamp updated for \(contacts[idx].name)", level: .rx)
             } else {
                 // Full contact advert — replace with new data

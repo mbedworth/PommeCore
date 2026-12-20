@@ -199,7 +199,7 @@ final class PhoneWatchRelay: NSObject {
                 name: contact.name,
                 displayName: store.displayName(for: contact),
                 typeRaw: contact.type.rawValue,
-                lastAdvert: contact.lastAdvert,
+                lastAdvert: contact.lastHeard(),
                 latitude: contact.latitude,
                 longitude: contact.longitude,
                 isFavourite: contact.isFavourite
